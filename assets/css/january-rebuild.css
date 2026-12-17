@@ -1,0 +1,352 @@
+/* January Klaviyo rebuild — scroll landing, no VSL. Built on the BFCM page. */
+
+.jr-page .bfcm-hero {
+  gap: 1.15rem;
+}
+
+.jr-page .bfcm-section,
+.jr-page .bfcm-footer {
+  border-top: 0;
+}
+
+.jr-page .abo-proof__logos .client-logos__viewport {
+  border: 0;
+  background: transparent;
+}
+
+.jr-icon {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex-shrink: 0;
+}
+
+.jr-perks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 11rem));
+  gap: 1rem 1.75rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  justify-content: center;
+}
+
+.jr-perks li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.jr-perks .jr-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.jr-perks span {
+  max-width: 16ch;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.jr-headline {
+  max-width: 22em;
+  font-size: clamp(1.7rem, 3.5vw, 2.65rem);
+  line-height: 1.08;
+  letter-spacing: -0.046em;
+}
+
+.jr-page .jr-headline .abo-highlight {
+  white-space: nowrap;
+}
+
+.jr-headline__line {
+  display: block;
+}
+
+.jr-page .abo-subheadline {
+  max-width: 46ch;
+}
+
+.jr-page .abo-cta,
+.jr-page .abo-cta-meta,
+.jr-page .abo-subheadline {
+  animation: none;
+}
+
+.jr-partners {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem 1.75rem;
+  flex-wrap: wrap;
+}
+
+.jr-partners img {
+  display: block;
+  height: 2.35rem;
+  width: auto;
+}
+
+.jr-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 36rem);
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jr-figures li {
+  padding: 0.35rem 0.75rem;
+}
+
+.jr-figures strong {
+  display: block;
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.jr-figures span {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+}
+
+.jr-figures-note {
+  margin: -0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+.jr-terms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem 2rem;
+  width: min(100%, 58rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.jr-terms li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.jr-terms h3 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.jr-terms p {
+  margin: 0.4rem 0 0;
+  max-width: 62ch;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.jr-team {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+  width: min(100%, 680px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jr-team li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.jr-team img {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #111;
+}
+
+.jr-team p {
+  margin: 0;
+  min-width: 0;
+}
+
+.jr-team strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.jr-team span {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+}
+
+.jr-outcomes__list {
+  width: min(100%, 38rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.jr-outcomes__list li {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.jr-outcomes__list .jr-icon {
+  margin-top: 0.12rem;
+}
+
+.jr-outcomes__list strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--foreground);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.jr-outcomes__note {
+  margin: 0.35rem 0 0;
+  max-width: 42ch;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.jr-fit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2.5rem;
+  width: min(100%, 46rem);
+  text-align: left;
+}
+
+.jr-fit h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.jr-fit ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jr-fit li {
+  display: grid;
+  grid-template-columns: 1.15rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.45rem 0;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.jr-fit .jr-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.18rem;
+}
+
+@media (max-width: 720px) {
+  /* The shared offer-page styles reorder flex children on phones.
+     Pin this hero back to source order so the headline stays above the proof. */
+  .jr-page .bfcm-hero > .abo-logo { order: 1; }
+  .jr-page .bfcm-hero > .abo-rating { order: 2; }
+  .jr-page .bfcm-hero > .abo-copy { order: 3; }
+  .jr-page .bfcm-hero > .jr-partners { order: 4; }
+  .jr-page .bfcm-hero > .jr-figures { order: 5; }
+  .jr-page .bfcm-hero > .jr-figures-note { order: 6; }
+  .jr-page .bfcm-hero > .abo-cta { order: 7; }
+  .jr-page .bfcm-hero > .jr-perks { order: 8; }
+
+  .jr-headline {
+    max-width: none;
+    font-size: clamp(1.55rem, 6.6vw, 2rem);
+  }
+
+  .jr-partners img {
+    height: 1.85rem;
+  }
+
+  .jr-figures li {
+    padding-inline: 0.45rem;
+  }
+
+  .jr-figures span {
+    font-size: 0.68rem;
+  }
+
+  .jr-perks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem 0.6rem;
+    width: 100%;
+  }
+
+  .jr-perks span {
+    font-size: 0.72rem;
+  }
+
+  .jr-terms {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .jr-team {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .jr-fit {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-page .client-logos__track,
+  .jr-page .email-marquee__track {
+    animation: none;
+  }
+}

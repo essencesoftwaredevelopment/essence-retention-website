@@ -13,6 +13,7 @@ const htmlFiles = [
   "booking/index.html",
   "acq-build-offer/index.html",
   "bfcm-landing/index.html",
+  "january-rebuild/index.html",
   "thank-you/index.html",
   "support/index.html",
   "essence-ai/privacy/index.html",
