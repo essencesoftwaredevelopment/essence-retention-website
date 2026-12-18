@@ -75,7 +75,7 @@ Vercel's homepage uses none of those. It works like this:
 |---|---|---|
 | `.hero` | `.ds-hero` | Ember backdrop kept. Centred 640px column with the H1 (second line in the ember gradient, same font), one line of copy, two equal pill buttons, and the partner badges small underneath. |
 | `.client-logos` (box with a paragraph) | `.ds-marquee` inside the hero | Full-width row of white logos at the bottom of the hero. No box, no caption. |
-| `.stats-row` (two stat cards) | `.ds-statement--xl` | One large two-tone sentence: "**$4.9M generated for our partners.** Retention now drives 34.4% of their revenue…" |
+| `.stats-row` (two stat cards) | `.ds-statement--xl` | One large two-tone sentence: "**$4.9M generated for our partners.** Retention now drives 30.6% of their revenue…" |
 | `.client-results` carousel | `.ds-case` rows | Three rows, one per case, alternating sides. Heading (the result), a well with before/after dashboards layered and tagged, and a side column with the two-tone proof sentence and a "Results" list. No carousel, so every case is visible. |
 | `.testimonials` quote cards + video cards | `.ds-tile` bento | Four tiles at 7 + 5 / 5 + 7 columns. Video tiles use the YouTube still with the quote and name bottom-left. They load the player on click (one iframe instead of three on page load). Linear Bar gets a metric tile (20% → 33%). No stars. |
 | `.service-tiers` cards | `.ds-plans` | One bordered table split by hairlines into three columns: name, one line, button, then a check list. Scale has the "Recommended" badge and the only black button. |

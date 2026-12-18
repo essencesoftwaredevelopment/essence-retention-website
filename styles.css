@@ -5106,7 +5106,7 @@ body.results-lightbox-open {
    Thin type and generous negative space below the hero. */
 
 /* Stats: three oversized thin numbers in one row, spread to the edges of the
-   content column ($4.9M flush left, 34.4% centred, 30+ flush right), with lots
+   content column ($4.9M flush left, 30.6% centred, 30+ flush right), with lots
    of air. Their slide-in from the right follows scroll position with a viscous
    lag, one after another; past a threshold each glides home and counts up. site-interactions.js drives
    --stat-x / --stat-o and adds .is-tracking / .is-snapped. */
