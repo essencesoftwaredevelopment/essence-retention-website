@@ -42,7 +42,9 @@ export function visibleTextBlocks(html, tags = ["h1", "h2", "h3", "h4", "h5", "p
   const cleaned = scope
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<span class="material-symbols-rounded[^"]*"[^>]*>[\s\S]*?<\/span>/gi, "");
+    .replace(/<span class="material-symbols-rounded[^"]*"[^>]*>[\s\S]*?<\/span>/gi, "")
+    // Screen-reader-only copies (e.g. the stat numbers) aren't visible text.
+    .replace(/<span class="sr-only"[^>]*>[\s\S]*?<\/span>/gi, "");
 
   const pattern = new RegExp(`<(${tags.join("|")})\\b[^>]*>([\\s\\S]*?)<\\/\\1>`, "gi");
   const blocks = [];

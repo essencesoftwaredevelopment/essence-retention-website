@@ -111,7 +111,7 @@
   <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,300&display=swap"
     rel="stylesheet" />
   <link
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -127,28 +127,26 @@
   </script>
   <script type="module" src="assets/js/posthog-init.mjs"></script>
   <script type="module" src="assets/js/posthog-cta-tracking.mjs"></script>
-  <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/locomotive-scroll@4.1.4/dist/locomotive-scroll.min.css" /> -->
+  <link rel="stylesheet" href="assets/vendor/locomotive-scroll/locomotive-scroll.css" />
 </head>
 
-<body>
+<body class="page-home">
   <canvas id="tracerCanvas"></canvas>
   <div class="cursor" id="custom-cursor" aria-hidden="true"></div>
   <div class="page-grid" data-scroll-container>
-    <header class="site-header" data-scroll-section>
+    <header class="site-header site-header--hero is-on-dark" data-scroll-section>
       <img class="site-header__logo" src="assets/images/ESSENCE-Retention.png" alt="ESSENCE Retention logo" />
       <nav class="site-header__nav">
-        <a class="site-header__link" href="#service-tiers" data-ph-cta="nav_service_tiers" data-ph-cta-location="header">Service Tiers</a>
         <!-- <a class="site-header__link" href="#essence-ai" data-ph-cta="nav_essence_ai" data-ph-cta-location="header">ESSENCE AI</a> -->
-        <a class="button button--primary site-header__cta" data-ph-cta="book_demo" data-ph-cta-location="header"
-          href="/booking">Book a Free Demo</a>
+        <a class="button button--primary button--sm site-header__cta" data-ph-cta="book_demo" data-ph-cta-location="header"
+          href="/booking">Apply to Partner With Us <span aria-hidden="true">→</span></a>
+        <a class="button button--link site-header__results" href="#client-results" data-ph-cta="nav_results" data-ph-cta-location="header">Results</a>
+        <a class="button button--link site-header__tiers" href="#service-tiers" data-ph-cta="nav_service_tiers" data-ph-cta-location="header">Service Tiers</a>
       </nav>
     </header>
 
     <main data-scroll-section>
-      <section class="hero" id="hero">
-        <div class="hero__bg" aria-hidden="true">
-          <iframe src="assets/animations/minimal-globe.html?embed=1" title="" tabindex="-1" scrolling="no"></iframe>
-        </div>
+      <section class="hero surface-dark" id="hero">
         <div class="hero__content">
           <!-- <p class="eyebrow">Klaviyo + Shopify Partners</p> -->
           <h1 class="hero__title">
@@ -156,576 +154,298 @@
             <br /><span class="hero__title-accent">Into Lifetime Customers</span>
           </h1>
           <div class="hero__support">
-            <div class="hero__subhead-row">
-              <div class="hero__stars">
-                <span class="hero__star" aria-hidden="true">★</span>
-                <span class="hero__star" aria-hidden="true">★</span>
-                <span class="hero__star" aria-hidden="true">★</span>
-                <span class="hero__star" aria-hidden="true">★</span>
-                <span class="hero__star" aria-hidden="true">★</span>
-              </div>
-              <p class="hero__subhead">
-                "The next generation of ecommerce retention systems."
-              </p>
-            </div>
             <div class="hero__badges">
               <div class="hero__logos">
-                <img src="assets/images/klaviyo-partners.png" alt="Klaviyo Platinum Partner badge" class="hero__logo" />
-                <img src="assets/images/shopify-partners.png" alt="Shopify Plus Partner badge" class="hero__logo" />
+                <img src="assets/images/klaviyo-partners-white.png" alt="Klaviyo Platinum Partner badge" class="hero__logo" />
+                <img src="assets/images/shopify-partners-trimmed.png" alt="Shopify Plus Partner badge" class="hero__logo" />
               </div>
-              <div class="hero__chip">11.2X AVG. ROI</div>
             </div>
           </div>
           <div class="hero__actions">
-            <a class="button button--ghost" href="#service-tiers" data-ph-cta="explore_service_tiers" data-ph-cta-location="hero">Explore service tiers</a>
-            <a class="button button--primary" data-ph-cta="book_demo" data-ph-cta-location="hero"
-              href="/booking">Book a Free Demo</a>
+            <a class="button button--primary button--lg" data-ph-cta="book_demo" data-ph-cta-location="hero"
+              href="/booking">Apply to Partner With Us <span aria-hidden="true">→</span></a>
+            <a class="button button--link" href="#service-tiers" data-ph-cta="explore_service_tiers" data-ph-cta-location="hero">Explore service tiers</a>
           </div>
         </div>
+
+        <div class="client-logos" aria-label="Client logos">
+          <!-- <p class="client-logos__subhead">
+            We're selective about who we work with. We only take on brands who are serious about building long-term
+            customer value.
+            Trusted by 30+ e-commerce brands in the US.
+          </p> -->
+          <div class="client-logos__viewport">
+            <div class="client-logos__track">
+              <img class="client-logos__image" src="assets/images/client-logos/CPL.png" alt="CPL" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/LFS.png" alt="LFS" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/aer.png" alt="Aer" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/drip.png" alt="Drip" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/flutter.png" alt="Flutter" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/gdn.png" alt="GDN" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/hbm.png" alt="HBM" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/lashstar.png" alt="Lash Star"
+                loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/oem.png" alt="OEM" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/pmev.png" alt="PMEV" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/spicywear.png" alt="Spicy Wear"
+                loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/ag.png" alt="AG" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/dal.png" alt="DAL" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image client-logos__image--linear" src="assets/images/client-logos/linear.png" alt="Linear" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+
+              <img class="client-logos__image" src="assets/images/client-logos/CPL.png" alt="CPL" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/LFS.png" alt="LFS" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/aer.png" alt="Aer" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/drip.png" alt="Drip" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/flutter.png" alt="Flutter" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/gdn.png" alt="GDN" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/hbm.png" alt="HBM" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/lashstar.png" alt="Lash Star"
+                loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/oem.png" alt="OEM" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/pmev.png" alt="PMEV" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/spicywear.png" alt="Spicy Wear"
+                loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/ag.png" alt="AG" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image" src="assets/images/client-logos/dal.png" alt="DAL" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+              <img class="client-logos__image client-logos__image--linear" src="assets/images/client-logos/linear.png" alt="Linear" loading="lazy"
+                onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
+            </div>
+          </div>
+        </div>
+        <div class="hero__horizon" aria-hidden="true"></div>
       </section>
-
-      <div class="client-logos" aria-label="Client logos">
-        <p class="client-logos__subhead">
-          We're selective about who we work with. We only take on brands who are serious about building long-term
-          customer value.
-          Trusted by 30+ e-commerce brands in the US.
-        </p>
-        <div class="client-logos__viewport">
-          <div class="client-logos__track">
-            <img class="client-logos__image" src="assets/images/client-logos/CPL.png" alt="CPL" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/LFS.png" alt="LFS" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/aer.png" alt="Aer" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/drip.png" alt="Drip" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/flutter.png" alt="Flutter" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/gdn.png" alt="GDN" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/hbm.png" alt="HBM" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/lashstar.png" alt="Lash Star"
-              loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/oem.png" alt="OEM" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/pmev.png" alt="PMEV" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/spicywear.png" alt="Spicy Wear"
-              loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/ag.png" alt="AG" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/dal.png" alt="DAL" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image client-logos__image--linear" src="assets/images/client-logos/linear.png" alt="Linear" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-
-            <img class="client-logos__image" src="assets/images/client-logos/CPL.png" alt="CPL" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/LFS.png" alt="LFS" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/aer.png" alt="Aer" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/drip.png" alt="Drip" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/flutter.png" alt="Flutter" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/gdn.png" alt="GDN" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/hbm.png" alt="HBM" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/lashstar.png" alt="Lash Star"
-              loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/oem.png" alt="OEM" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/pmev.png" alt="PMEV" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/spicywear.png" alt="Spicy Wear"
-              loading="lazy" onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/ag.png" alt="AG" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image" src="assets/images/client-logos/dal.png" alt="DAL" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-            <img class="client-logos__image client-logos__image--linear" src="assets/images/client-logos/linear.png" alt="Linear" loading="lazy"
-              onerror="this.onerror=null;this.src='assets/images/client-logos/placeholder-logo.svg';" />
-          </div>
-        </div>
-      </div>
 
       <section class="stats-row" id="results">
-        <div class="stats-row__inner">
-          <div class="stat-card revenue-banner">
-            <div class="stat-card__statline">
-              <div class="stat-card__metric">$4.9M</div>
-            </div>
-            <div class="stat-card__divider" aria-hidden="true"></div>
-            <div class="stat-card__content">
-              <p class="stat-card__copy">Generated for our partners</p>
-            </div>
-          </div>
+        <div class="stat-block" data-stat>
+          <p class="stat-block__number">
+            <span class="sr-only">$4.9M</span>
+            <span class="stat-block__value" aria-hidden="true" data-count-from="0.5" data-count-to="4.9"
+              data-decimals="1" data-prefix="$" data-suffix="M">$4.9M</span>
+          </p>
+          <p class="stat-block__label">Revenue generated for our partners</p>
+        </div>
 
-          <div class="stat-card results">
-            <div class="stat-card__statline">
-              <div class="stat-card__metric">34.4%</div>
-              <p class="stat-card__label">Avg Revenue Share</p>
-            </div>
-            <div class="stat-card__divider" aria-hidden="true"></div>
-            <div class="stat-card__content">
-              <p class="stat-card__copy">of revenue driven from retention systems across our partners</p>
-            </div>
-          </div>
+        <div class="stat-block" data-stat>
+          <p class="stat-block__number">
+            <span class="sr-only">34.4%</span>
+            <span class="stat-block__value" aria-hidden="true" data-count-from="0" data-count-to="34.4"
+              data-decimals="1" data-suffix="%">34.4%</span>
+          </p>
+          <p class="stat-block__label">Average share of store revenue driven by our retention systems</p>
+        </div>
+
+        <div class="stat-block" data-stat>
+          <p class="stat-block__number">
+            <span class="sr-only">30+</span>
+            <span class="stat-block__value" aria-hidden="true" data-count-from="0" data-count-to="30"
+              data-decimals="0" data-suffix="+">30+</span>
+          </p>
+          <p class="stat-block__label">E-commerce brands partnered with us</p>
         </div>
       </section>
 
-      <section class="client-results" id="client-results" aria-labelledby="client-results-title">
-        <header class="client-results__header">
-          <h2 class="client-results__title" id="client-results-title">Results</h2>
-          <p class="client-results__lede">See the performance behind our retention strategies.</p>
-        </header>
+      <section class="selective" aria-label="Who we work with">
+        <p class="selective__text"><strong>We're selective about who we work with.</strong> We only take on brands
+          who are serious about building long-term customer value. Trusted by 30+ e-commerce brands in the US.</p>
+      </section>
 
-        <div class="client-results__carousel">
-          <button class="client-results__nav client-results__nav--prev" type="button" data-results-prev aria-label="Previous case study">
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
-              <path d="M11.2 3.8 6 9l5.2 5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-          <div class="client-results__viewport" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Client results">
-            <p class="client-results__live" aria-live="polite"></p>
-            <div class="client-results__list">
-          <article class="case-study">
-            <h3 class="case-study__title">2x in Email & SMS Revenue in less than 30 days</h3>
-            <!-- <dl class="case-study__metrics">
-              <div class="case-study__metric">
-                <dd>
-                  <span class="case-study__value">$33,538</span>
-                  <span class="case-study__hint">Klaviyo-attributed revenue before</span>
-                </dd>
-              </div>
-              <div class="case-study__metric">
-                <dd>
-                  <span class="case-study__value">$75,936</span>
-                  <span class="case-study__hint">Klaviyo-attributed revenue 30 days after</span>
-                </dd>
-              </div>
-              <div class="case-study__metric">
-                <dd>
-                  <span class="case-study__value case-study__value--up">+126%</span>
-                  <span class="case-study__hint">Attributed revenue growth in 30 days</span>
-                </dd>
-              </div>
-            </dl> -->
-            <div class="case-study__shots case-study__shots--pair">
-              <figure class="case-shot">
-                <figcaption class="case-shot__label">
-                  <span>Before</span>
-                  <span>Aug 9 – Sep 9, 2026</span>
-                </figcaption>
-                <button class="case-shot__open" type="button" data-results-shot
-                  data-full="assets/images/results/new-ar-before.png"
-                  data-width="2126" data-height="946"
-                  data-alt="Klaviyo business performance summary for an anonymized Shopify brand, August 9 to September 9 2026. Attributed revenue is $33,538.07, which is 20.02 percent of $167,498.74 total revenue."
-                  data-caption="Before · Aug 9 – Sep 9, 2026. Klaviyo-attributed revenue $33,538.07, 20.02% of total revenue."
-                  aria-label="View full resolution: Klaviyo dashboard, August 9 to September 9 2026">
-                  <img src="assets/images/results/new-ar-before.png" alt="Klaviyo business performance summary for an anonymized Shopify brand, August 9 to September 9 2026. Attributed revenue is $33,538.07, which is 20.02 percent of $167,498.74 total revenue." width="2126" height="946" loading="lazy" decoding="async">
-                  <span class="case-shot__zoom" aria-hidden="true">View full size</span>
-                </button>
-              </figure>
-              <div class="case-shot__arrow" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 22 22" focusable="false">
-                  <path d="M4 11h12M12 6.5 16.5 11 12 15.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <figure class="case-shot">
-                <figcaption class="case-shot__label">
-                  <span>After</span>
-                  <span>Sep 9 – Oct 9, 2026</span>
-                </figcaption>
-                <button class="case-shot__open" type="button" data-results-shot
-                  data-full="assets/images/results/new-ar-after.png"
-                  data-width="2138" data-height="940"
-                  data-alt="Klaviyo business performance summary for the same anonymized Shopify brand, September 9 to October 9 2026. Attributed revenue is $75,935.87, which is 32.76 percent of $231,759.73 total revenue."
-                  data-caption="After · Sep 9 – Oct 9, 2026. Klaviyo-attributed revenue $75,935.87, 32.76% of total revenue."
-                  aria-label="View full resolution: Klaviyo dashboard, September 9 to October 9 2026">
-                  <img src="assets/images/results/new-ar-after.png" alt="Klaviyo business performance summary for the same anonymized Shopify brand, September 9 to October 9 2026. Attributed revenue is $75,935.87, which is 32.76 percent of $231,759.73 total revenue." width="2138" height="940" loading="lazy" decoding="async">
-                  <span class="case-shot__zoom" aria-hidden="true">View full size</span>
-                </button>
-              </figure>
-            </div>
-          </article>
+      <section class="cases" id="client-results" aria-labelledby="client-results-title">
+        <h2 class="sr-only" id="client-results-title">Results</h2>
 
-          <article class="case-study">
-            <h3 class="case-study__title">$0 to $500k of Retention Revenue in 10 months</h3>
-            <!-- <dl class="case-study__metrics">
-              <div class="case-study__metric">
-                <dd>
-                  <span class="case-study__value">$548K</span>
-                  <span class="case-study__hint">Attributed Revenue</span>
-                </dd>
-              </div>
-              <div class="case-study__metric">
-                <dd>
-                  <span class="case-study__value">32.5%</span>
-                  <span class="case-study__hint">Trailing 4 month Klaviyo-attributed revenue share</span>
-                </dd>
-              </div>
-              <div class="case-study__metric">
-                <dd>
-                  <span class="case-study__value case-study__value--up">+224% Store Growth</span>
-                  <span class="case-study__hint">$1.99M in total revenue</span>
-                </dd>
-              </div>
-            </dl> -->
-            <div class="case-study__shots">
-              <figure class="case-shot">
-                <button class="case-shot__open" type="button" data-results-shot
-                  data-full="assets/images/results/new-cpl-before-and-after.png"
-                  data-width="2302" data-height="1198"
-                  data-alt="Klaviyo growth overview for an anonymized Shopify brand. Total revenue is $1,993,762.76. Attributed revenue is $548K, or 27.5 percent of store revenue. The chart runs from August through June."
-                  data-caption="Growth overview. $548K Klaviyo-attributed revenue, 27.5% of $1.99M total store revenue."
-                  aria-label="View full resolution: Klaviyo growth overview">
-                  <img src="assets/images/results/new-cpl-before-and-after.png" alt="Klaviyo growth overview for an anonymized Shopify brand. Total revenue is $1,993,762.76. Attributed revenue is $548K, or 27.5 percent of store revenue. The chart runs from August through June." width="2302" height="1198" loading="lazy" decoding="async">
-                  <span class="case-shot__zoom" aria-hidden="true">View full size</span>
-                </button>
-              </figure>
-            </div>
-          </article>
-
-          <article class="case-study">
-            <h3 class="case-study__title">From 0.67% to 36.33% Klaviyo Revenue Contribution</h3>
-            <div class="case-study__shots case-study__shots--pair">
-              <figure class="case-shot">
-                <figcaption class="case-shot__label">
-                  <span>Before</span>
-                  <span>April 2026</span>
-                </figcaption>
-                <button class="case-shot__open" type="button" data-results-shot
-                  data-full="assets/images/results/new-lin-before.png"
-                  data-width="2120" data-height="778"
-                  data-alt="Klaviyo business performance summary for an anonymized Shopify brand, April 1 to April 30 2026. Attributed revenue is $49.06, which is 0.67 percent of $7,288.17 total revenue."
-                  data-caption="April 2026. Klaviyo-attributed revenue $49.06, 0.67% of total revenue."
-                  aria-label="View full resolution: Klaviyo dashboard, April 2026">
-                  <img src="assets/images/results/new-lin-before.png" alt="Klaviyo business performance summary for an anonymized Shopify brand, April 1 to April 30 2026. Attributed revenue is $49.06, which is 0.67 percent of $7,288.17 total revenue." width="2120" height="778" loading="lazy" decoding="async">
-                  <span class="case-shot__zoom" aria-hidden="true">View full size</span>
-                </button>
-              </figure>
-              <div class="case-shot__arrow" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 22 22" focusable="false">
-                  <path d="M4 11h12M12 6.5 16.5 11 12 15.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <figure class="case-shot">
-                <figcaption class="case-shot__label">
-                  <span>After</span>
-                  <span>August 2026</span>
-                </figcaption>
-                <button class="case-shot__open" type="button" data-results-shot
-                  data-full="assets/images/results/new-lin-after.png"
-                  data-width="2114" data-height="780"
-                  data-alt="Klaviyo business performance summary for the same anonymized Shopify brand, August 1 to August 31 2026. Attributed revenue is $7,905.82, which is 36.33 percent of $21,758.20 total revenue."
-                  data-caption="August 2026. Klaviyo-attributed revenue $7,905.82, 36.33% of total revenue."
-                  aria-label="View full resolution: Klaviyo dashboard, August 2026">
-                  <img src="assets/images/results/new-lin-after.png" alt="Klaviyo business performance summary for the same anonymized Shopify brand, August 1 to August 31 2026. Attributed revenue is $7,905.82, which is 36.33 percent of $21,758.20 total revenue." width="2114" height="780" loading="lazy" decoding="async">
-                  <span class="case-shot__zoom" aria-hidden="true">View full size</span>
-                </button>
-              </figure>
-            </div>
-          </article>
-            </div>
+        <article class="case-row">
+          <h3 class="case-row__title">2x retention revenue in under 30 days</h3>
+          <div class="case-row__visual">
+            <figure class="case-row__shot case-row__shot--back">
+              <button class="case-row__open" type="button" data-results-shot
+                data-full="assets/images/results/new-ar-before.png" data-width="2126" data-height="946"
+                data-alt="Klaviyo business performance summary for an anonymized Shopify brand, August 9 to September 9 2026. Attributed revenue is $33,538.07, which is 20.02 percent of $167,498.74 total revenue."
+                data-caption="Before · Aug 9 – Sep 9, 2026. Klaviyo-attributed revenue $33,538.07, 20.02% of total revenue."
+                aria-label="View full resolution: Klaviyo dashboard, August 9 to September 9 2026">
+                <img src="assets/images/results/new-ar-before.png" alt="Klaviyo business performance summary for an anonymized Shopify brand, August 9 to September 9 2026. Attributed revenue is $33,538.07, which is 20.02 percent of $167,498.74 total revenue." width="2126" height="946" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+            <figure class="case-row__shot case-row__shot--front">
+              <button class="case-row__open" type="button" data-results-shot
+                data-full="assets/images/results/new-ar-after.png" data-width="2138" data-height="940"
+                data-alt="Klaviyo business performance summary for the same anonymized Shopify brand, September 9 to October 9 2026. Attributed revenue is $75,935.87, which is 32.76 percent of $231,759.73 total revenue."
+                data-caption="After · Sep 9 – Oct 9, 2026. Klaviyo-attributed revenue $75,935.87, 32.76% of total revenue."
+                aria-label="View full resolution: Klaviyo dashboard, September 9 to October 9 2026">
+                <img src="assets/images/results/new-ar-after.png" alt="Klaviyo business performance summary for the same anonymized Shopify brand, September 9 to October 9 2026. Attributed revenue is $75,935.87, which is 32.76 percent of $231,759.73 total revenue." width="2138" height="940" loading="lazy" decoding="async" />
+              </button>
+            </figure>
           </div>
-          <button class="client-results__nav client-results__nav--next" type="button" data-results-next aria-label="Next case study">
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
-              <path d="M6.8 3.8 12 9l-5.2 5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
-        <!-- <p class="client-results__note">Dashboards are shown unedited and clients are anonymized. Figures are Klaviyo-attributed revenue as reported for each period, separate from total Shopify revenue. Results are not indicative or a guarantee of future performance. </p> -->
+          <div class="case-row__aside">
+            <p class="case-row__statement"><strong>$33.5K to $75.9K</strong> in Klaviyo-attributed revenue, one month apart.</p>
+            <ul class="case-row__list">
+              <li class="case-row__list-head">Results</li>
+              <li>+126% attributed revenue</li>
+              <li>20% to 33% of total revenue</li>
+              <li>Live within 30 days</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="case-row case-row--flip">
+          <h3 class="case-row__title">$0 to $500K of retention revenue in 10 months</h3>
+          <div class="case-row__visual">
+            <figure class="case-row__shot case-row__shot--solo">
+              <button class="case-row__open" type="button" data-results-shot
+                data-full="assets/images/results/new-cpl-before-and-after.png" data-width="2302" data-height="1198"
+                data-alt="Klaviyo growth overview for an anonymized Shopify brand. Total revenue is $1,993,762.76. Attributed revenue is $548K, or 27.5 percent of store revenue. The chart runs from August through June."
+                data-caption="Growth overview. $548K Klaviyo-attributed revenue, 27.5% of $1.99M total store revenue."
+                aria-label="View full resolution: Klaviyo growth overview">
+                <img src="assets/images/results/new-cpl-before-and-after.png" alt="Klaviyo growth overview for an anonymized Shopify brand. Total revenue is $1,993,762.76. Attributed revenue is $548K, or 27.5 percent of store revenue. The chart runs from August through June." width="2302" height="1198" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+          <div class="case-row__aside">
+            <p class="case-row__statement"><strong>$548K from retention</strong> out of $1.99M in total store revenue.</p>
+            <ul class="case-row__list">
+              <li class="case-row__list-head">Results</li>
+              <li>+224% store growth</li>
+              <li>32.5% revenue share, last 4 months</li>
+              <li>Built from zero flows</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="case-row case-row--stacked">
+          <h3 class="case-row__title">From 0.67% to 36.33% of driven store revenue</h3>
+          <div class="case-row__visual">
+            <figure class="case-row__shot case-row__shot--back">
+              <button class="case-row__open" type="button" data-results-shot
+                data-full="assets/images/results/new-lin-before.png" data-width="2120" data-height="778"
+                data-alt="Klaviyo business performance summary for an anonymized Shopify brand, April 1 to April 30 2026. Attributed revenue is $49.06, which is 0.67 percent of $7,288.17 total revenue."
+                data-caption="April 2026. Klaviyo-attributed revenue $49.06, 0.67% of total revenue."
+                aria-label="View full resolution: Klaviyo dashboard, April 2026">
+                <img src="assets/images/results/new-lin-before.png" alt="Klaviyo business performance summary for an anonymized Shopify brand, April 1 to April 30 2026. Attributed revenue is $49.06, which is 0.67 percent of $7,288.17 total revenue." width="2120" height="778" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+            <figure class="case-row__shot case-row__shot--front">
+              <button class="case-row__open" type="button" data-results-shot
+                data-full="assets/images/results/new-lin-after.png" data-width="2114" data-height="780"
+                data-alt="Klaviyo business performance summary for the same anonymized Shopify brand, August 1 to August 31 2026. Attributed revenue is $7,905.82, which is 36.33 percent of $21,758.20 total revenue."
+                data-caption="August 2026. Klaviyo-attributed revenue $7,905.82, 36.33% of total revenue."
+                aria-label="View full resolution: Klaviyo dashboard, August 2026">
+                <img src="assets/images/results/new-lin-after.png" alt="Klaviyo business performance summary for the same anonymized Shopify brand, August 1 to August 31 2026. Attributed revenue is $7,905.82, which is 36.33 percent of $21,758.20 total revenue." width="2114" height="780" loading="lazy" decoding="async" />
+              </button>
+            </figure>
+          </div>
+          <div class="case-row__aside">
+            <p class="case-row__statement"><strong>$49 to $7,906</strong> in monthly Klaviyo-attributed revenue.</p>
+            <ul class="case-row__list">
+              <li class="case-row__list-head">Results</li>
+              <li>0.67% to 36.33% revenue share</li>
+              <li>April to August 2026</li>
+            </ul>
+          </div>
+        </article>
       </section>
       
-      <section class="testimonials" id="testimonials">
-        <div class="testimonials__scene">
-        <div class="testimonials__pin">
-          <div class="testimonials__header">
-            <p class="testimonials__eyebrow">Client Success Stories</p>
-            <h2 class="testimonials__title">Hear From Our Partners</h2>
-          </div>
-          <div class="testimonials__quotes" role="region" aria-label="Client case studies">
-            <div class="testimonials__quotes-track">
-                <figure class="quote-card">
-                  <blockquote class="quote-card__headline">Everyone on the team has been a pleasure to work with.
-                  </blockquote>
-                  <p class="quote-card__body">Linear Bar came to Essence with a patchwork retention system setup and a highly
-                    engaged list they weren't using. Within the first month, flows were live and email was driving
-                    <strong>20% of attributed revenue</strong> — climbing to <strong>33% the following week</strong>.</p>
-                  <figcaption class="quote-card__brand">
-                    <img class="quote-card__logo" src="assets/images/client-logos/linear.png"
-                      alt="Linear Bar" loading="lazy" />
-                  </figcaption>
-                </figure>
-                <figure class="quote-card">
-                  <blockquote class="quote-card__headline">They genuinely want to see you succeed.</blockquote>
-                  <p class="quote-card__body">For John at Spicy Wear, Essence was never just an email vendor. Jacques
-                    contributed across the business — and the results followed, with the brand growing over
-                    <strong>110%</strong> since they started working together.</p>
-                  <figcaption class="quote-card__brand">
-                    <img class="quote-card__logo" src="assets/images/client-logos/spicywear.png" alt="Spicy Wear"
-                      loading="lazy" />
-                  </figcaption>
-                </figure>
-                <figure class="quote-card">
-                  <blockquote class="quote-card__headline">The best investment I've made in my business.</blockquote>
-                  <p class="quote-card__body">Aer Cosmetics grew <strong>11x from 2024 to 2025</strong>, and founder Paige
-                    credits Essence's strategic marketing. Now every email that goes out reflects her brand exactly as she
-                    intended.</p>
-                  <figcaption class="quote-card__brand">
-                    <img class="quote-card__logo quote-card__logo--invert" src="assets/images/client-logos/aer.png"
-                      alt="Aer Cosmetics" loading="lazy" />
-                  </figcaption>
-                </figure>
-                <!-- <figure class="quote-card">
-                  <p class="quote-card__headline">From 0% to 33% of store revenue.</p>
-                  <p class="quote-card__body">When ESSENCE Retention took over Custom Puddle Lights in September 2025, the
-                    brand had no email program. 0 flows, 0 campaigns, and 0% of store revenue from email. Within 12 months
-                    we built the channel from scratch to <strong>33.4% of total store revenue.</strong></p>
-                  <figcaption class="quote-card__brand">
-                    <img class="quote-card__logo quote-card__logo--invert"
-                      src="assets/images/client-logos/CPL.png" alt="Custom Puddle Lights" loading="lazy" />
-                  </figcaption>
-                </figure> -->
-              </div>
+      <section class="stories" id="testimonials" aria-labelledby="stories-title">
+        <h2 class="stories__title" id="stories-title">Hear from the founders who made retention a true revenue channel</h2>
+
+        <div class="stories__grid">
+          <button class="story story--video story--7" type="button" data-yt="sCkWw0e447Y" aria-label="Play Paige DeAngelo's video">
+            <img class="story__media" src="https://i.ytimg.com/vi/sCkWw0e447Y/hqdefault.jpg" alt="" loading="lazy" />
+            <span class="story__play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.6.6 0 0 0 .9.5l8-5.1a.6.6 0 0 0 0-1l-8-5.1a.6.6 0 0 0-.9.5Z" /></svg></span>
+            <span class="story__caption">
+              <span class="story__quote">“The best investment I've made in my business.”</span>
+              <span class="story__meta">Paige DeAngelo, founder of Aer Cosmetics. Grew 11x from 2024 to 2025.</span>
+            </span>
+          </button>
+
+          <button class="story story--video story--5" type="button" data-yt="aikdwBMh9Io" aria-label="Play John King's video">
+            <img class="story__media" src="https://i.ytimg.com/vi/aikdwBMh9Io/hqdefault.jpg" alt="" loading="lazy" />
+            <span class="story__play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.6.6 0 0 0 .9.5l8-5.1a.6.6 0 0 0 0-1l-8-5.1a.6.6 0 0 0-.9.5Z" /></svg></span>
+            <span class="story__caption">
+              <span class="story__quote">“They genuinely want to see you succeed.”</span>
+              <span class="story__meta">John King, founder of Spicy Wear. Up over 110% since partnering.</span>
+            </span>
+          </button>
+
+          <figure class="story story--5">
+            <div class="story__metric">
+              <p class="story__metric-value">20% <span>→</span> 33%</p>
+              <p class="story__meta">Share of revenue from email, first month to the following week.</p>
             </div>
+            <figcaption class="story__caption">
+              <img class="story__logo" src="assets/images/client-logos/linear.png" alt="Linear Bar" loading="lazy" />
+              <span class="story__quote">“Everyone on the team has been a pleasure to work with.”</span>
+            </figcaption>
+          </figure>
+
+          <button class="story story--video story--7" type="button" data-yt="axN1Eil39NU" aria-label="Play Gavin Kennelly's video">
+            <img class="story__media" src="https://i.ytimg.com/vi/axN1Eil39NU/hqdefault.jpg" alt="" loading="lazy" />
+            <span class="story__play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.6.6 0 0 0 .9.5l8-5.1a.6.6 0 0 0 0-1l-8-5.1a.6.6 0 0 0-.9.5Z" /></svg></span>
+            <span class="story__caption">
+              <span class="story__quote">“Their experience made it very seamless for us.”</span>
+              <span class="story__meta">Gavin Kennelly, founder of Young Irish Entrepreneurs.</span>
+            </span>
+          </button>
         </div>
-        </div>
-          <div class="testimonials__grid">
-            <!-- Testimonial 1: Paige DeAngelo -->
-            <div class="testimonial-card">
-              <div class="testimonial-card__header">
-                <div class="testimonial-card__info">
-                  <h3 class="testimonial-card__name">Paige DeAngelo</h3>
-                  <p class="testimonial-card__title">Founder of <strong>Aer Cosmetics</strong></p>
-                </div>
-                <div class="testimonial-card__stars">★ ★ ★ ★ ★</div>
-              </div>
-              <blockquote class="testimonial-card__quote">We Have 11 X'd Our Sales</blockquote>
-              <div class="testimonial-card__video">
-                <iframe src="https://www.youtube.com/embed/sCkWw0e447Y" frameborder="0" allowfullscreen loading="lazy"
-                  title="Paige DeAngelo testimonial"></iframe>
-              </div>
-            </div>
-
-            <!-- Testimonial 2: John King -->
-            <div class="testimonial-card">
-              <div class="testimonial-card__header">
-                <div class="testimonial-card__info">
-                  <h3 class="testimonial-card__name">John King</h3>
-                  <p class="testimonial-card__title">Founder of <strong>Spicy Wear</strong></p>
-                </div>
-                <div class="testimonial-card__stars">★ ★ ★ ★ ★</div>
-              </div>
-              <blockquote class="testimonial-card__quote">They genuinely want to see you succeed</blockquote>
-              <div class="testimonial-card__video">
-                <iframe src="https://youtube.com/embed/aikdwBMh9Io" frameborder="0" allowfullscreen loading="lazy"
-                  title="John King testimonial"></iframe>
-              </div>
-            </div>
-
-            <!-- Testimonial 3: Gavin Kennelly -->
-            <div class="testimonial-card">
-              <div class="testimonial-card__header">
-                <div class="testimonial-card__info">
-                  <h3 class="testimonial-card__name">Gavin Kennelly</h3>
-                  <p class="testimonial-card__title">Founder of <strong>Young Irish Entrepreneurs</strong></p>
-                </div>
-                <div class="testimonial-card__stars">★ ★ ★ ★ ★</div>
-              </div>
-              <blockquote class="testimonial-card__quote">Their experience made it very seamless for us</blockquote>
-              <div class="testimonial-card__video">
-                <iframe src="https://www.youtube.com/embed/axN1Eil39NU" frameborder="0" allowfullscreen loading="lazy"
-                  title="Gavin Kennelly testimonial"></iframe>
-              </div>
-            </div>
-
-
-          </div>
       </section>
 
 
-      <section class="service-tiers" id="service-tiers">
-        <div class="service-tiers__inner">
-          <div class="service-tiers__header">
-            <p class="eyebrow">Service Options</p>
-            <h2 class="service-tiers__title">Choose Your Growth Path</h2>
-            <!-- <p class="service-tiers__subtitle">Scalable retention solutions designed for brands at every stage</p> -->
-          </div>
+      <section class="tiers" id="service-tiers" aria-labelledby="service-tiers-title">
+        <h2 class="tiers__title" id="service-tiers-title">Partnership plans for each stage of growth</h2>
 
-          <div class="pricing-table">
-            <!-- Essential Plan -->
-            <div class="pricing-card">
-              <h3 class="plan-title"><span class="material-symbols-rounded plan-title__icon">bolt</span>ESSENCE Core</h3>
-              <p class="plan-subtitle">For brands building their first real retention engine.</p>
-
-              <!-- <div class="plan-price">
-                <div class="plan-price__context">For brands around:
-                </div>
-                <div class="plan-price__value"><span class="currency">$</span>6 Figures<span class="period">/year</span>
-                </div>
-              </div>
-
-              <ul class="feature-list">
-                <li>
-                  <span class="feature-name">Active Flows</span>
-                  <span class="feature-value">4</span>
-                </li>
-                <li>
-                  <span class="feature-name">Campaigns</span>
-                  <span class="feature-value">8 p/m</span>
-                </li>
-                <li>
-                  <span class="feature-name">Segmentation</span>
-                  <span class="feature-value">Basic</span>
-                </li>
-                <li>
-                  <span class="feature-name">A/B Testing</span>
-                  <span class="feature-value cross">✕</span>
-                </li>
-                <li>
-                  <span class="feature-name">Reporting</span>
-                  <span class="feature-value">Standard</span>
-                </li>
-                <li>
-                  <span class="feature-name">Strategy</span>
-                  <span class="feature-value">Monthly</span>
-                </li>
-                <li>
-                  <span class="feature-name">Popup Testing</span>
-                  <span class="feature-value">1 active</span>
-                </li>
-                <li>
-                  <span class="feature-name">SMS</span>
-                  <span class="feature-value cross">✕</span>
-                </li>
-                <li>
-                  <span class="feature-name">Performance Guarantee</span>
-                  <span class="feature-value cross">✕</span>
-                </li>
-              </ul> -->
-
-              <!-- <p class="feature-list">Foundational flows, weekly campaigns, and a clear segmentation setup, all run through ESSENCE AI. The fastest way to turn email into a real revenue channel without hiring a team.</p> -->
-              <a data-ph-cta="tier_book_call" data-ph-cta-location="service_tier_over20k" href="https://calendly.com/essencesoftwaredevelopment/discovery-call?utm_source=website&utm_content=over20k"
-                class="cta-button">Book a Call</a>
+        <div class="plans">
+          <article class="plan">
+            <div class="plan__top">
+              <h3 class="plan__name">ESSENCE Core</h3>
+              <p class="plan__desc">For brands building their first real retention engine.</p>
             </div>
+            <a class="button button--secondary button--block" data-ph-cta="tier_book_call" data-ph-cta-location="service_tier_over20k"
+              href="https://calendly.com/essencesoftwaredevelopment/discovery-call?utm_source=website&utm_content=over20k">Apply for Core <span aria-hidden="true">→</span></a>
+          </article>
 
-            <!-- Professional Plan -->
-            <div class="pricing-card">
-              <h3 class="plan-title"><span class="material-symbols-rounded plan-title__icon">trending_up</span>ESSENCE Scale</h3>
-              <p class="plan-subtitle">For brands ready to make retention a primary revenue channel.</p>
-
-              <!-- <div class="plan-price">
-                <div class="plan-price__context">For brands around:
-                </div>
-                <div class="plan-price__value"><span class="currency">$</span>7 Figures<span class="period">/year</span>
-                </div>
+          <article class="plan">
+            <div class="plan__top">
+              <div class="plan__name-row">
+                <h3 class="plan__name">ESSENCE Scale</h3>
+                <span class="plan-badge">Recommended</span>
               </div>
-
-              <ul class="feature-list">
-                <li>
-                  <span class="feature-name">Active Flows</span>
-                  <span class="feature-value">8</span>
-                </li>
-                <li>
-                  <span class="feature-name">Campaigns</span>
-                  <span class="feature-value">12 p/m</span>
-                </li>
-                <li>
-                  <span class="feature-name">Segmentation</span>
-                  <span class="feature-value">Advanced</span>
-                </li>
-                <li>
-                  <span class="feature-name">A/B Testing</span>
-                  <span class="feature-value checkmark">✓</span>
-                </li>
-                <li>
-                  <span class="feature-name">Reporting</span>
-                  <span class="feature-value">Advanced</span>
-                </li>
-                <li>
-                  <span class="feature-name">Strategy</span>
-                  <span class="feature-value">Bi-weekly</span>
-                </li>
-                <li>
-                  <span class="feature-name">Popup Testing</span>
-                  <span class="feature-value">3 active</span>
-                </li>
-                <li>
-                  <span class="feature-name">SMS</span>
-                  <span class="feature-value checkmark">✓</span>
-                </li>
-                <li>
-                  <span class="feature-name">Performance Guarantee</span>
-                  <span class="feature-value checkmark">✓</span>
-                </li>
-              </ul> -->
-
-              <a data-ph-cta="tier_book_call" data-ph-cta-location="service_tier_over100k" href="https://calendly.com/essencesoftwaredevelopment/discovery-call?utm_source=website&utm_content=over100k"
-                class="cta-button">Book a Call</a>
+              <p class="plan__desc">For brands ready to make retention a primary revenue channel.</p>
             </div>
+            <a class="button button--primary button--block" data-ph-cta="tier_book_call" data-ph-cta-location="service_tier_over100k"
+              href="https://calendly.com/essencesoftwaredevelopment/discovery-call?utm_source=website&utm_content=over100k">Apply for Scale <span aria-hidden="true">→</span></a>
+          </article>
 
-            <!-- Elite Plan -->
-            <div class="pricing-card">
-              <h3 class="plan-title"><span class="material-symbols-rounded plan-title__icon">workspace_premium</span>ESSENCE Elite</h3>
-              <p class="plan-subtitle">For 8-figure brands who treat retention as infrastructure.</p>
-
-              <!-- <div class="plan-price">
-                <div class="plan-price__context">For brands around:
-                </div>
-                <div class="plan-price__value"><span class="currency">$</span>8 Figures<span class="period">/year</span>
-                </div>
-              </div>
-
-              <ul class="feature-list">
-                <li>
-                  <span class="feature-name">Active Flows</span>
-                  <span class="feature-value">Unlimited</span>
-                </li>
-                <li>
-                  <span class="feature-name">Campaigns</span>
-                  <span class="feature-value">Unlimited</span>
-                </li>
-                <li>
-                  <span class="feature-name">Segmentation</span>
-                  <span class="feature-value">Custom</span>
-                </li>
-                <li>
-                  <span class="feature-name">A/B Testing</span>
-                  <span class="feature-value checkmark">✓</span>
-                </li>
-                <li>
-                  <span class="feature-name">Reporting</span>
-                  <span class="feature-value">Custom</span>
-                </li>
-                <li>
-                  <span class="feature-name">Strategy</span>
-                  <span class="feature-value">Weekly</span>
-                </li>
-                <li>
-                  <span class="feature-name">Popup Testing</span>
-                  <span class="feature-value">Unlimited</span>
-                </li>
-                <li>
-                  <span class="feature-name">SMS</span>
-                  <span class="feature-value checkmark">✓</span>
-                </li>
-                <li>
-                  <span class="feature-name">Performance Guarantee</span>
-                  <span class="feature-value checkmark">✓</span>
-                </li>
-              </ul> -->
-
-              <a data-ph-cta="tier_book_call" data-ph-cta-location="service_tier_over200k" href="https://calendly.com/essencesoftwaredevelopment/discovery-call?utm_source=website&utm_content=over200k"
-                class="cta-button secondary">Book a Call</a>
+          <article class="plan">
+            <div class="plan__top">
+              <h3 class="plan__name">ESSENCE Elite</h3>
+              <p class="plan__desc">For 8-figure brands who treat retention as infrastructure.</p>
             </div>
-          </div>
+            <a class="button button--secondary button--block" data-ph-cta="tier_book_call" data-ph-cta-location="service_tier_over200k"
+              href="https://calendly.com/essencesoftwaredevelopment/discovery-call?utm_source=website&utm_content=over200k">Apply for Elite <span aria-hidden="true">→</span></a>
+          </article>
         </div>
+        <p class="plans__foot">Not sure which fits? We'll recommend one on the call.</p>
       </section>
 
 
@@ -851,28 +571,39 @@
         </div>
       </section> -->
 
-      <section class="cta-section">
-        <div class="cta-section__inner">
-          <h2 class="cta-section__title">
-            Ready to Scale Your Retention?
-          </h2>
-          <p class="cta-section__copy">
-            Join 20+ e-commerce brands achieving an average 11.2X ROI with our hyper-performant retention system.
-          </p>
-          <div class="cta-section__actions">
-            <a class="button button--primary" data-ph-cta="free_retention_audit" data-ph-cta-location="footer_cta" href="https://calendly.com/essencesoftwaredevelopment/discovery-call">Get
-              a FREE Retention Audit</a>
-            <a class="button button--ghost" href="#service-tiers" data-ph-cta="view_service_tiers" data-ph-cta-location="footer_cta">View Service Tiers</a>
-          </div>
-        </div>
-      </section>
 
-      <section class="faq-section">
-        <div class="faq-container">
-          <h2 class="faq-title">Frequently Asked Questions</h2>
-          <div class="faq-list" id="faq-list">
-            <!-- FAQs will be dynamically loaded here -->
-          </div>
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <div class="faq__head">
+          <h2 class="faq__title" id="faq-title">Questions brands ask before they start</h2>
+        </div>
+        <div class="faq__list">
+          <details class="faq__item" open>
+            <summary class="faq__q">What ROI do you typically generate for brands at our level?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+            <div class="faq__a">Most brands see a meaningful lift within the first 30 to 60 days. Typical outcomes range from +15% to +40% in email/SMS attributed revenue, depending on current setup quality, traffic volume and inventory depth.</div>
+          </details>
+          <details class="faq__item">
+            <summary class="faq__q">How do you improve what we've already built without starting over?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+            <div class="faq__a">We don't nuke accounts. We audit what exists, keep what's working, and rebuild only what's limiting results: messaging, segmentation, structure, timing, deliverability.</div>
+          </details>
+          <details class="faq__item">
+            <summary class="faq__q">How do you avoid list fatigue and unsubscribes?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+            <div class="faq__a">We protect your list aggressively:
+              <ul>
+                <li>Engagement-based sending</li>
+                <li>Smart frequency caps</li>
+                <li>A value-first campaign mix</li>
+                <li>Deliverability monitoring</li>
+              </ul>
+            </div>
+          </details>
+          <details class="faq__item">
+            <summary class="faq__q">What's your onboarding process, how fast can we launch?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+            <div class="faq__a">Most brands are live in 7 to 14 days: access and baseline capture, audit and roadmap, flow fixes and quick wins first, then the campaign engine.</div>
+          </details>
+          <details class="faq__item">
+            <summary class="faq__q">Do you handle everything or just consult and guide?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+            <div class="faq__a">Both, but most clients choose done-for-you: strategy, copy, design and build. We can also consult and direct your internal team.</div>
+          </details>
         </div>
       </section>
 
@@ -892,7 +623,7 @@
   <!--
   <button class="lead-modal-teaser" id="lead-modal-teaser" type="button" data-ph-cta="lead_modal_teaser" data-ph-cta-location="floating">3 Free On-Brand Emails</button>
 
-  <div class="lead-modal" id="lead-modal" aria-hidden="true">
+  <div class="lead-modal" id="lead-modal" aria-hidden="true" data-lenis-prevent>
     <div class="lead-modal__backdrop"></div>
     <div class="lead-modal__dialog" id="lead-modal-dialog" data-step="1" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title">
       <button class="lead-modal__close" type="button" data-lead-modal-close aria-label="Close modal">&times;</button>
@@ -903,8 +634,8 @@
             <section class="lead-modal__step lead-modal__step--intro" aria-label="Free emails intro">
               <h2 class="lead-modal__headline" id="lead-modal-title">Want 3 Free <br>On-Brand Emails?</h2>
               <div class="lead-modal__actions">
-                <button class="button button--primary lead-modal__primary" id="lead-modal-next" type="button" data-ph-cta="lead_modal_yes" data-ph-cta-location="lead_modal">YES</button>
-                <button class="lead-modal__secondary" type="button" data-lead-modal-close>No thanks</button>
+                <button class="button button--primary button--lg lead-modal__primary" id="lead-modal-next" type="button" data-ph-cta="lead_modal_yes" data-ph-cta-location="lead_modal">YES</button>
+                <button class="button button--link lead-modal__secondary" type="button" data-lead-modal-close>No thanks</button>
               </div>
             </section>
 
@@ -925,8 +656,8 @@
                   required
                 />
                 <div class="lead-modal__actions">
-                  <button class="button button--primary lead-modal__primary" type="submit">Continue</button>
-                  <button class="lead-modal__secondary" id="lead-modal-back" type="button">Back</button>
+                  <button class="button button--primary button--lg lead-modal__primary" type="submit">Continue</button>
+                  <button class="button button--link lead-modal__secondary" id="lead-modal-back" type="button">Back</button>
                 </div>
               </form>
             </section>
@@ -956,8 +687,8 @@
               </div>
 
               <div class="lead-modal__actions lead-modal__actions--results">
-                <button class="lead-modal__secondary" id="lead-modal-restart" type="button">Go back</button>
-                <button class="button button--primary lead-modal__primary" id="lead-modal-book" type="button" data-ph-cta="lead_modal_book" data-ph-cta-location="lead_modal">Test these emails today →</button>
+                <button class="button button--link lead-modal__secondary" id="lead-modal-restart" type="button">Go back</button>
+                <button class="button button--primary button--lg lead-modal__primary" id="lead-modal-book" type="button" data-ph-cta="lead_modal_book" data-ph-cta-location="lead_modal">Test these emails today →</button>
               </div>
             </section>
           </div>
@@ -967,7 +698,7 @@
   </div>
   -->
 
-  <div class="results-lightbox" id="results-lightbox" hidden>
+  <div class="results-lightbox" id="results-lightbox" hidden data-lenis-prevent>
     <div class="results-lightbox__backdrop" data-results-lightbox-close></div>
     <div class="results-lightbox__dialog" role="dialog" aria-modal="true" aria-labelledby="results-lightbox-caption">
       <div class="results-lightbox__bar">
@@ -999,13 +730,11 @@
   <script src="assets/js/results-lightbox.js"></script>
   <script src="assets/js/runtime-config.generated.js"></script>
 
-  <!-- Locomotive Scroll - Commented out due to scrolling issues
-  <script src="https://cdn.jsdelivr.net/npm/locomotive-scroll@4.1.4/dist/locomotive-scroll.min.js"></script>
-  -->
 
   <script src="assets/vendor/gsap/gsap.min.js"></script>
   <script src="assets/vendor/gsap/ScrollTrigger.min.js"></script>
-  <script src="assets/js/testimonials-scroll.js"></script>
+  <script src="assets/vendor/locomotive-scroll/locomotive-scroll.min.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
   <!-- ESSENCE AI scroll — temporarily disabled
   <script src="assets/js/essence-ai-scroll.js"></script>
   -->

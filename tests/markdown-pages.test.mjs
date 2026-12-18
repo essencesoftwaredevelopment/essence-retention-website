@@ -2,24 +2,25 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MARKDOWN_PAGES, NOT_FOUND_MARKDOWN } from "../lib/markdown-pages.mjs";
 import { SITE_ROUTES } from "../lib/site-routes.mjs";
-import { markdownToText, readRepoFile, visibleTextBlocks } from "./helpers.mjs";
+import { collapseWhitespace, markdownToText, readRepoFile, visibleTextBlocks } from "./helpers.mjs";
 
 // The booking page is mostly form controls, so only its headings are compared.
 const TAGS_BY_PAGE = {
   booking: ["h1", "h2", "h3", "h4", "h5"],
 };
 
-function unescapeJsString(value) {
-  return value.replace(/\\(['"\\])/g, "$1");
+function stripTags(html) {
+  return collapseWhitespace(html.replace(/<svg\b[\s\S]*?<\/svg>/gi, "").replace(/<[^>]+>/g, " "));
 }
 
+// The homepage FAQ is static markup: <details class="faq__item"> with a
+// <summary class="faq__q"> question and a <div class="faq__a"> answer.
 async function homepageFaqs() {
-  const source = await readRepoFile("assets/js/site-interactions.js");
-  const faqBlock = source.match(/const faqData = \[([\s\S]*?)\n\];/)?.[1] ?? "";
-  const pattern = /question:\s*'((?:\\.|[^'\\])*)',\s*answer:\s*'((?:\\.|[^'\\])*)'/g;
-  return [...faqBlock.matchAll(pattern)].map((match) => ({
-    question: unescapeJsString(match[1]),
-    answer: unescapeJsString(match[2]),
+  const html = await readRepoFile("index.html");
+  const pattern = /<details class="faq__item"[^>]*>\s*<summary class="faq__q">([\s\S]*?)<\/summary>\s*<div class="faq__a">([\s\S]*?)<\/div>\s*<\/details>/g;
+  return [...html.matchAll(pattern)].map((match) => ({
+    question: stripTags(match[1]),
+    answer: stripTags(match[2]),
   }));
 }
 
@@ -36,17 +37,14 @@ describe("Markdown pages", () => {
     });
   }
 
-  it("homepage Markdown contains every FAQ from site-interactions.js", async () => {
+  it("homepage Markdown contains every FAQ from index.html", async () => {
     const faqs = await homepageFaqs();
-    assert.ok(faqs.length >= 10, "faqData should parse");
+    assert.ok(faqs.length >= 5, "homepage FAQs should parse");
 
     const markdownText = markdownToText(MARKDOWN_PAGES.home);
     for (const { question, answer } of faqs) {
       assert.ok(markdownText.includes(question), `missing FAQ question: ${question}`);
-      for (const fragment of answer.split(/<br\s*\/?>/i)) {
-        const text = fragment.replace(/^\s*•\s*/, "").trim();
-        if (text) assert.ok(markdownText.includes(text), `missing FAQ answer text: ${text}`);
-      }
+      assert.ok(markdownText.includes(answer), `missing FAQ answer text: ${answer}`);
     }
   });
 

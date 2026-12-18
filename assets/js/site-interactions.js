@@ -1,68 +1,41 @@
-const faqData = [
-  {
-    question: 'What ROI do you typically generate for brands at our level?',
-    answer: 'Most brands see a meaningful lift within the first 30 to 60 days. Typical outcomes range from +15% to +40% increase in email/SMS attributed revenue, depending on current setup quality, traffic volume, and inventory depth. If you\'re already sending, we focus on improving profitability and consistency, not just volume.'
-  },
-  {
-    question: 'How do you improve what we\'ve already built without starting over?',
-    answer: 'We don\'t nuke accounts. We audit what exists, keep what\'s working, and rebuild only what\'s limiting results (messaging, segmentation, structure, timing, deliverability). You keep your existing data, list, flows, learnings, and brand voice, we simply make the system perform at a higher level.'
-  },
-  {
-    question: 'Will this actually increase LTV, or just send more emails?',
-    answer: 'We\'re not here to "send more." We\'re here to increase repeat purchase rate, retention, and lifetime value. More volume without strategy kills deliverability. We prioritize quality, relevance, and customer lifecycle.'
-  },
-  {
-    question: 'How do you avoid list fatigue and unsubscribes?',
-    answer: 'We protect your list aggressively:<br><br>• Engagement-based sending (throttling unengaged users)<br>• Smart frequency caps<br>• Strong "value-first" campaign mix<br>• Deliverability monitoring<br>• Segmentation that prevents over-mailing'
-  },
-  {
-    question: 'Can you match our brand voice and tone consistently?',
-    answer: 'Yes. We run a structured tone-matching process: we analyze your site, ads, socials, customer reviews, and existing emails, then build a consistent messaging style guide. Every email follows that voice so the brand stays coherent.'
-  },
-  {
-    question: 'Can you audit our current setup before making recommendations?',
-    answer: 'Yes. Every partnership starts with a full audit:<br><br>• Flows and campaigns<br>• Tracking + event setup<br>• Popups / list growth<br>• Segmentation<br>• Deliverability<br>• Creative and conversion structure<br><br>You\'ll get a clear roadmap before execution starts.'
-  },
-  {
-    question: 'What does your reporting look like, can we track performance clearly?',
-    answer: 'Yes. We provide clear reporting that ties actions to results:<br><br>• Email + SMS revenue (accounting for attribution nuance)<br>• Campaign vs. flow split<br>• Revenue per recipient<br>• Deliverability and list health<br>• Weekly/monthly highlights + next actions'
-  },
-  {
-    question: 'How do you ensure deliverability stays high at our list size?',
-    answer: 'Deliverability is part of the system:<br><br>• Proper DNS setup (SPF/DKIM/DMARC + dedicated sending domain)<br>• Engagement filtering<br>• Smart warmup and ramping strategy<br>• Bounce/complaint monitoring<br>• Routine list cleaning and suppression management'
-  },
-  {
-    question: 'What\'s your onboarding process, how fast can we launch?',
-    answer: 'Fast. Most brands are live in 7 to 14 days. Onboarding includes:<br><br>• Account access + baseline capture<br>• Audit + roadmap<br>• Flow fixes + quick wins first<br>• Campaign engine setup (calendar + approvals)'
-  },
-  {
-    question: 'Do you handle everything or just consult and guide?',
-    answer: 'We do both, but most clients choose done-for-you. We can:<br><br>• fully manage retention (strategy + copy + design + build)<br>• or consult and direct your internal team'
-  }
-];
-
-(function initHeaderCollapse() {
+(function initHeaderScrollState() {
+  // Homepage header stays a flush bar at the top; scrolling only fades in its
+  // glass (.is-scrolled), reveals its CTA once the hero CTA has scrolled up
+  // behind the bar (.show-cta) and swaps colours over the dark hero (.is-on-dark).
   const header = document.querySelector('.site-header');
-  const logo = header?.querySelector('.site-header__logo');
-  const nav = header?.querySelector('.site-header__nav');
-  if (!header || !logo || !nav) return;
+  const hero = document.querySelector('.hero');
+  const heroCta = hero?.querySelector('.hero__actions .button--primary');
+  if (!header) return;
 
-  const collapseAfter = 100;
-  const collapsedGap = 100;
+  const scrolledAfter = 100;
+  const THEME_FADE = 500; // ms; matches the 0.45s colour transitions in CSS
   let ticking = false;
+  let themingTimer = 0;
 
-  function setCollapsedWidth() {
-    const headerStyles = window.getComputedStyle(header);
-    const paddingX =
-      parseFloat(headerStyles.paddingLeft || '0') +
-      parseFloat(headerStyles.paddingRight || '0');
-    const width = Math.ceil(logo.offsetWidth + nav.offsetWidth + collapsedGap + paddingX);
-    header.style.setProperty('--site-header-collapsed-width', `${width}px`);
+  // Briefly enable colour transitions on the CTA/links while the theme flips,
+  // so they fade instead of snapping (their hover swap stays instant).
+  function setOnDark(onDark) {
+    if (header.classList.contains('is-on-dark') === onDark) return;
+    header.classList.add('is-theming');
+    header.classList.toggle('is-on-dark', onDark);
+    window.clearTimeout(themingTimer);
+    themingTimer = window.setTimeout(() => header.classList.remove('is-theming'), THEME_FADE);
   }
 
   function updateHeaderState() {
     ticking = false;
-    header.classList.toggle('is-collapsed', window.scrollY > collapseAfter);
+    header.classList.toggle('is-scrolled', window.scrollY > scrolledAfter);
+    const headerRect = header.getBoundingClientRect();
+    // Header CTA only once the hero's own CTA is fully above the bar's bottom edge.
+    header.classList.toggle(
+      'show-cta',
+      heroCta ? heroCta.getBoundingClientRect().bottom <= headerRect.bottom : window.scrollY > scrolledAfter
+    );
+    // Dark nav while its vertical midpoint is still over the dark hero.
+    if (hero) {
+      const headerMid = headerRect.top + headerRect.height / 2;
+      setOnDark(hero.getBoundingClientRect().bottom > headerMid);
+    }
   }
 
   function requestHeaderUpdate() {
@@ -71,16 +44,9 @@ const faqData = [
     window.requestAnimationFrame(updateHeaderState);
   }
 
-  setCollapsedWidth();
   updateHeaderState();
-  if (!logo.complete) {
-    logo.addEventListener('load', setCollapsedWidth, { once: true });
-  }
   window.addEventListener('scroll', requestHeaderUpdate, { passive: true });
-  window.addEventListener('resize', () => {
-    setCollapsedWidth();
-    requestHeaderUpdate();
-  });
+  window.addEventListener('resize', requestHeaderUpdate);
 })();
 
 (function initCalendlyAndLeadModal() {
@@ -95,7 +61,8 @@ const faqData = [
   };
 
   const wireCalendlyPopup = () => {
-    const buttons = document.querySelectorAll('.button--primary[href*="calendly.com/essencesoftwaredevelopment/discovery-call"]');
+    // Opt-in hook, not a style class: only links marked data-calendly-popup open the popup.
+    const buttons = document.querySelectorAll('[data-calendly-popup]');
     buttons.forEach((button) => {
       button.addEventListener('click', (event) => {
         event.preventDefault();
@@ -1161,69 +1128,414 @@ const faqData = [
   }
 })();
 
-(function initFaqAccordion() {
-  const faqList = document.getElementById('faq-list');
-  if (!faqList) return;
+// ── Stats: scroll-driven, viscous slide-in from the right, then snap ───────
+// Each stat's progress target comes from its own scroll position; its visible
+// progress eases toward that target every frame (VISCOSITY), so it trails the
+// scroll like it's moving through something thick. Stats sharing a row are
+// offset so they come in one after another, left to right, with
+// well-separated snap points; stacked stats (phones) follow their own position. Once a
+// stat's visible progress passes SNAP_AT it glides home and counts up (400ms),
+// then stays put. Final values are in the markup, so without JS (or with
+// reduced motion) the stats simply show their end state.
+(function initStatBlocks() {
+  const blocks = Array.from(document.querySelectorAll('[data-stat]'));
+  if (!blocks.length) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  faqData.forEach((faq) => {
-    const faqItem = document.createElement('div');
-    faqItem.className = 'faq-item';
-    faqItem.innerHTML = `
-      <button class="faq-question">
-        <span>${faq.question}</span>
-        <svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </button>
-      <div class="faq-answer">
-        <p>${faq.answer}</p>
-      </div>
-    `;
-    faqList.appendChild(faqItem);
-  });
+  const COUNT_DURATION = 400; // ms, count-up
+  const SNAP_AT = 0.6; // fraction of a stat's own progress where it snaps in
+  // Count-up starts earlier, while the stat is still sliding in.
+  const COUNT_AT = 0.25;
+  // Scroll range, as fractions of viewport height for the row's top edge:
+  // overall progress 0 when it is at START, 1 when it reaches END.
+  const START = 1.0;
+  const END = 0.25;
+  // Stat i in a row starts OFFSET later and takes LENGTH of the range, so the
+  // snap points land at ~24%, ~42% and ~60% of the range.
+  const OFFSET = 0.18;
+  const LENGTH = 0.4;
+  // Share of the remaining distance covered per 60fps frame (lower = thicker).
+  const VISCOSITY = 0.1;
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-  const faqItems = faqList.querySelectorAll('.faq-item');
-  faqItems.forEach((item) => {
-    const question = item.querySelector('.faq-question');
-    if (!question) return;
+  const state = blocks.map((block) => ({
+    block,
+    valueEl: block.querySelector('[data-count-to]'),
+    order: 0,
+    target: 0,
+    current: 0,
+    counted: false,
+    snapped: false
+  }));
 
-    question.addEventListener('click', () => {
-      const isOpen = item.classList.contains('is-open');
+  function format(el, value) {
+    const decimals = Number(el.dataset.decimals) || 0;
+    return (el.dataset.prefix || '') + value.toFixed(decimals) + (el.dataset.suffix || '');
+  }
 
-      faqItems.forEach((otherItem) => {
-        if (otherItem !== item) {
-          otherItem.classList.remove('is-open');
-        }
-      });
+  function countUp(item) {
+    if (item.counted) return;
+    item.counted = true;
+    const { valueEl } = item;
+    const from = Number(valueEl?.dataset.countFrom) || 0;
+    const to = Number(valueEl?.dataset.countTo) || 0;
+    const start = performance.now();
 
-      if (isOpen) {
-        item.classList.remove('is-open');
-      } else {
-        item.classList.add('is-open');
-      }
+    function frame(now) {
+      const t = Math.min(1, (now - start) / COUNT_DURATION);
+      const eased = easeOut(t);
+      if (valueEl) valueEl.textContent = format(valueEl, from + (to - from) * eased);
+      if (t < 1) window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
+  }
+
+  // Stats sharing a row (same top) are sequenced left to right; stacked
+  // stats (phones) each follow their own position, so their order is 0.
+  function measureOrder() {
+    const rows = new Map();
+    state.forEach((item) => {
+      const top = Math.round(item.block.offsetTop);
+      if (!rows.has(top)) rows.set(top, []);
+      rows.get(top).push(item);
     });
+    rows.forEach((items) => {
+      items
+        .sort((x, y) => x.block.offsetLeft - y.block.offsetLeft)
+        .forEach((item, index) => {
+          item.order = index;
+        });
+    });
+  }
+
+  function snap(item) {
+    item.snapped = true;
+    item.block.classList.add('is-snapped');
+    item.block.style.setProperty('--stat-x', '0px');
+    item.block.style.setProperty('--stat-o', '1');
+    countUp(item);
+  }
+
+  function render(item) {
+    const eased = easeOut(item.current);
+    const distance = Math.min(window.innerWidth * 0.4, 520);
+    item.block.style.setProperty('--stat-x', `${((1 - eased) * distance).toFixed(1)}px`);
+    item.block.style.setProperty('--stat-o', eased.toFixed(3));
+  }
+
+  function measureTargets() {
+    const vh = window.innerHeight;
+    state.forEach((item) => {
+      if (item.snapped) return;
+      const top = item.block.getBoundingClientRect().top;
+      const raw = clamp01((START * vh - top) / ((START - END) * vh));
+      item.target = clamp01((raw - item.order * OFFSET) / LENGTH);
+    });
+  }
+
+  let running = false;
+  let lastTime = 0;
+
+  function tick(now) {
+    const dt = Math.min(64, now - lastTime || 16.7);
+    lastTime = now;
+    // Frame-rate independent easing toward the scroll target.
+    const k = 1 - Math.pow(1 - VISCOSITY, dt / 16.7);
+    let moving = false;
+
+    state.forEach((item) => {
+      if (item.snapped) return;
+      const diff = item.target - item.current;
+      item.current = Math.abs(diff) < 0.0005 ? item.target : item.current + diff * k;
+      if (item.current >= COUNT_AT) countUp(item);
+      if (item.current >= SNAP_AT) {
+        snap(item);
+        return;
+      }
+      render(item);
+      if (item.current !== item.target) moving = true;
+    });
+
+    if (state.every((item) => item.snapped)) {
+      running = false;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      return;
+    }
+    if (moving) {
+      window.requestAnimationFrame(tick);
+    } else {
+      running = false;
+    }
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    lastTime = performance.now();
+    window.requestAnimationFrame(tick);
+  }
+
+  function onScroll() {
+    measureTargets();
+    start();
+  }
+
+  function onResize() {
+    measureOrder();
+    onScroll();
+  }
+
+  state.forEach((item) => {
+    if (item.valueEl) item.valueEl.textContent = format(item.valueEl, Number(item.valueEl.dataset.countFrom) || 0);
+    item.block.classList.add('is-tracking');
+    render(item);
+  });
+  measureOrder();
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize);
+})();
+
+// ── Case rows: layer the "after" dashboard on as the row scrolls in ─────────
+// The front ("after") screenshot rises into place over the "before" one, its
+// progress mapped to scroll with the same viscous lag as the stats. Past
+// SNAP_AT it glides the rest of the way and stays. Straight translate only:
+// the screenshots never rotate or skew. Without JS / with reduced motion the
+// screenshot is simply shown in place.
+(function initCaseLayers() {
+  const shots = Array.from(document.querySelectorAll('.case-row__shot--front'));
+  if (!shots.length) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Progress 0 when the visual's top is at START of the viewport height,
+  // 1 when it reaches END.
+  const START = 0.85;
+  const END = 0.35;
+  const SNAP_AT = 0.6;
+  const VISCOSITY = 0.1;
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+  const items = shots.map((shot) => ({
+    shot,
+    visual: shot.closest('.case-row__visual') || shot,
+    target: 0,
+    current: 0,
+    snapped: false
+  }));
+
+  function render(item) {
+    const eased = easeOut(item.current);
+    const distance = Math.min(140, window.innerWidth * 0.1);
+    item.shot.style.setProperty('--layer-y', `${((1 - eased) * distance).toFixed(1)}px`);
+    item.shot.style.setProperty('--layer-o', eased.toFixed(3));
+  }
+
+  function snap(item) {
+    item.snapped = true;
+    item.shot.classList.add('is-layered');
+    item.shot.style.setProperty('--layer-y', '0px');
+    item.shot.style.setProperty('--layer-o', '1');
+  }
+
+  function measure() {
+    const vh = window.innerHeight;
+    items.forEach((item) => {
+      if (item.snapped) return;
+      const top = item.visual.getBoundingClientRect().top;
+      item.target = clamp01((START * vh - top) / ((START - END) * vh));
+    });
+  }
+
+  let running = false;
+  let lastTime = 0;
+
+  function tick(now) {
+    const dt = Math.min(64, now - lastTime || 16.7);
+    lastTime = now;
+    const k = 1 - Math.pow(1 - VISCOSITY, dt / 16.7);
+    let moving = false;
+
+    items.forEach((item) => {
+      if (item.snapped) return;
+      const diff = item.target - item.current;
+      item.current = Math.abs(diff) < 0.0005 ? item.target : item.current + diff * k;
+      if (item.current >= SNAP_AT) {
+        snap(item);
+        return;
+      }
+      render(item);
+      if (item.current !== item.target) moving = true;
+    });
+
+    if (items.every((item) => item.snapped)) {
+      running = false;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      return;
+    }
+    if (moving) {
+      window.requestAnimationFrame(tick);
+    } else {
+      running = false;
+    }
+  }
+
+  function onScroll() {
+    measure();
+    if (running) return;
+    running = true;
+    lastTime = performance.now();
+    window.requestAnimationFrame(tick);
+  }
+
+  items.forEach((item) => {
+    item.shot.classList.add('is-layering');
+    render(item);
+  });
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+})();
+
+// ── Story tiles: thumbnail until clicked, then the player loads in place ───
+(function initStoryVideos() {
+  document.querySelectorAll('.story[data-yt]').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube-nocookie.com/embed/${tile.dataset.yt}?autoplay=1&rel=0`;
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
+      iframe.allowFullscreen = true;
+      iframe.title = tile.getAttribute('aria-label');
+      tile.appendChild(iframe);
+    }, { once: true });
   });
 })();
 
-// ── Sequential shimmer on stat cards ─────────────────────────────────────────
-(function () {
-  const SHIMMER_DURATION = 900;  // ms — matches CSS animation duration
-  const STAGGER = 300;           // ms between card 1 and card 2
-  const INITIAL_DELAY = 1000;   // ms after page load
+// ── "We're selective" statement: grey letters fill to black as you scroll ──
+// The grey part of the sentence is split into letters (grouped per word so
+// lines never break mid-word). A scrubbed GSAP stagger snaps them to the
+// foreground colour one after another: a hard cut, no gradient edge. Screen
+// readers get the plain sentence; with reduced motion nothing is split.
+(function initSelectiveFill() {
+  const text = document.querySelector('.selective__text');
+  if (!text || !window.gsap || !window.ScrollTrigger) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  function shimmerCard(card) {
-    card.classList.remove('shimmer-active');
-    // Force reflow so removing + re-adding the class restarts the animation
-    void card.offsetWidth;
-    card.classList.add('shimmer-active');
-  }
+  window.gsap.registerPlugin(window.ScrollTrigger);
 
-  setTimeout(function () {
-    const cards = document.querySelectorAll('.stat-card');
-    if (!cards.length) return;
-    shimmerCard(cards[0]);
-    if (cards[1]) setTimeout(function () { shimmerCard(cards[1]); }, STAGGER);
-  }, INITIAL_DELAY);
+  const plain = text.textContent.replace(/\s+/g, ' ').trim();
+  const visual = document.createElement('span');
+  visual.setAttribute('aria-hidden', 'true');
+  const chars = [];
+
+  // Split each text node into word groups of letter spans; keep <strong>.
+  const splitInto = (source, target) => {
+    source.childNodes.forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        node.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            target.appendChild(document.createTextNode(' '));
+            return;
+          }
+          const word = document.createElement('span');
+          word.className = 'selective__word';
+          [...part].forEach((ch) => {
+            const c = document.createElement('span');
+            c.className = 'selective__char';
+            c.dataset.ch = ch;
+            c.textContent = ch;
+            word.appendChild(c);
+            chars.push(c);
+          });
+          target.appendChild(word);
+        });
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const clone = node.cloneNode(false);
+        splitInto(node, clone);
+        target.appendChild(clone);
+      }
+    });
+  };
+  splitInto(text, visual);
+
+  const sr = document.createElement('span');
+  sr.className = 'sr-only';
+  sr.textContent = plain;
+  text.replaceChildren(sr, visual);
+
+  // Only the grey letters animate; the lead sentence (<strong>) stays dark.
+  const grey = chars.filter((c) => !c.closest('strong'));
+  if (!grey.length) return;
+  const lead = text.querySelector('strong') || document.body;
+  const from = getComputedStyle(grey[0]);
+  const to = getComputedStyle(lead);
+
+  // Each letter turns black and bold (to the lead sentence's weight) at once.
+  window.gsap.fromTo(
+    grey,
+    { color: from.color, fontWeight: from.fontWeight },
+    {
+      color: to.color,
+      fontWeight: to.fontWeight,
+      // Hard cut: each letter snaps from grey/light to black/bold in turn,
+      // with no gradient edge. Scrub still smooths the scroll position.
+      ease: 'steps(1)',
+      duration: 0.08,
+      stagger: 0.08,
+      scrollTrigger: {
+        trigger: text,
+        start: 'top 85%',
+        end: 'bottom 45%',
+        scrub: 0.8
+      }
+    }
+  );
+})();
+
+// ── Case row titles: staggered word-by-word fade-up on scroll ──────────────
+// Each title is split into word spans; when it scrolls into view the words
+// fade up one after another. Without JS / with reduced motion the title is
+// left as plain text.
+(function initCaseTitleWords() {
+  const titles = document.querySelectorAll('.case-row__title');
+  if (!titles.length) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
+
+  const STAGGER = 130; // ms between words
+
+  titles.forEach((title) => {
+    const words = title.textContent.trim().split(/\s+/);
+    title.setAttribute('aria-label', words.join(' '));
+    title.textContent = '';
+    words.forEach((word, index) => {
+      const span = document.createElement('span');
+      span.className = 'case-row__word';
+      span.setAttribute('aria-hidden', 'true');
+      span.style.setProperty('--word-delay', `${index * STAGGER}ms`);
+      span.textContent = word;
+      title.appendChild(span);
+      if (index < words.length - 1) title.appendChild(document.createTextNode(' '));
+    });
+    title.classList.add('is-split');
+  });
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-words-in');
+        observer.unobserve(entry.target);
+      });
+    },
+    // Fires once the title has scrolled about a third of the way up the screen.
+    { threshold: 0.6, rootMargin: '0px 0px -30% 0px' }
+  );
+  titles.forEach((title) => observer.observe(title));
 })();
 
 // ── Scroll-reveal: fade-up sections and cards as they enter the viewport ─────
@@ -1233,20 +1545,17 @@ const faqData = [
 
   const targets = document.querySelectorAll(
     [
-      '.stats-row .stat-card',
-      '.client-results__header',
+      '.case-row',
       '.client-logos__subhead',
-      '.testimonials__header',
-      '.quote-card',
-      '.testimonial-card',
-      '.service-tiers__header',
-      '.pricing-card',
+      '.stories__title',
+      '.story',
+      '.tiers__title',
+      '.plan',
       '.email-marquee__title',
       '.team-title',
       '.person-card',
-      '.cta-section__inner',
-      '.faq-title',
-      '.faq-item'
+      '.faq__head',
+      '.faq__item'
     ].join(', ')
   );
   if (!targets.length) return;

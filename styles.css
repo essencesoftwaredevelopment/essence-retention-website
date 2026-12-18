@@ -80,10 +80,27 @@ main {
 }
 
 .site-header__cta {
-  font-size: 0.95rem;
   width: fit-content;
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/* Secondary nav actions, styled as .button--link. 16px on top of the nav's
+   8px gap puts 24px between each of them. */
+.site-header__results,
+.site-header__tiers {
+  flex: 0 0 auto;
+  margin-left: 16px;
+  white-space: nowrap;
+}
+
+/* Text links beside the primary CTA use the CTA's regular weight (400)
+   instead of the .button default (600). Scoped with .page-home to beat
+   .page-home .button. */
+.page-home .site-header__results,
+.page-home .site-header__tiers,
+.page-home .hero__actions .button--link {
+  font-weight: 400;
 }
 
 /* ========== Hero ========== */
@@ -101,35 +118,6 @@ main {
   margin-right: calc(50% - 50vw);
   background-color: transparent;
   overflow: hidden;
-}
-
-.hero__bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: visible;
-  opacity: 0.75;
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  mask-image:
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-
-.hero__bg iframe {
-  position: absolute;
-  left: 36%;
-  right: auto;
-  top: 46%;
-  width: 82%;
-  height: 120%;
-  border: 0;
-  background: transparent;
-  transform: translateY(-42%);
 }
 
 .hero__content {
@@ -249,7 +237,7 @@ main {
 .hero__badges {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   width: fit-content;
   gap: 32px;
   padding: 8px 30px;
@@ -258,7 +246,7 @@ main {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background-color: #00000013;
-  margin: 0;
+  margin: 0 auto;
   font-size: 0.9rem;
   color: var(--text-secondary);
 }
@@ -277,55 +265,12 @@ main {
   filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.35));
 }
 
-.hero__chip {
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(91, 243, 182, 0.057);
-  border: 1px solid rgba(91, 243, 182, 0.075);
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.hero__subhead-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.hero__stars {
-  display: flex;
-  gap: 0.25rem;
-  color: var(--accent);
-  line-height: 1;
-}
-
-.hero__star {
-  color: #fbbf24;
-  font-size: 1rem;
-}
-
-.hero__subhead {
-  color: var(--text-secondary);
-  font-size: 1.05rem;
-  line-height: 1.6;
-  margin: 0;
-  text-align: left;
-}
-
 .hero__actions {
   display: flex;
   gap: 12px;
   margin-top: 0;
   flex-wrap: wrap;
-  justify-content: flex-start;
-}
-
-.hero__actions .button {
-  min-height: 52px;
-  padding: 14px 24px;
-  font-size: 1rem;
+  justify-content: center;
 }
 
 /* ========== ESSENCE AI Scroll Section ========== */
@@ -584,10 +529,6 @@ main {
   width: max-content;
   animation: marquee 32s linear infinite;
   will-change: transform;
-}
-
-.client-logos__viewport:hover .client-logos__track {
-  animation-play-state: paused;
 }
 
 .client-logos__image {
@@ -1380,10 +1321,6 @@ main {
 
 @media (max-width: 768px) {
   .stats-row {
-    display: none;
-  }
-
-  .hero__bg {
     display: none;
   }
 
@@ -2262,28 +2199,6 @@ main {
 
 .lead-modal__primary {
   min-width: min(100%, 260px);
-  min-height: 52px;
-  padding: 14px 40px;
-  font-family: 'Plus Jakarta Sans';
-  font-weight: 600;
-  font-size: 1.02rem;
-  border: 0;
-}
-
-.lead-modal__secondary {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: #8e94ad;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.24em;
-  cursor: pointer;
-}
-
-.lead-modal__secondary:hover {
-  color: #c1c6d8;
 }
 
 body.modal-open {
@@ -2435,7 +2350,7 @@ body.modal-open {
     padding: 8px 10px;
     gap: 8px;
     flex-wrap: nowrap;
-    justify-content: flex-start;
+    justify-content: center;
   }
 
   .hero__logos {
@@ -2453,13 +2368,6 @@ body.modal-open {
     width: auto;
     max-width: none;
     flex: 0 0 auto;
-  }
-
-  .hero__chip {
-    padding: 5px 6px;
-    font-size: 0.33rem;
-    white-space: nowrap;
-    flex-shrink: 0;
   }
 
   .hero__actions {
@@ -2951,37 +2859,9 @@ body.modal-open {
   margin-right: 12px;
 }
 
-.cta-button {
-  display: block;
-  width: 100%;
-  padding: 16px 24px;
-  background: #5bf3b5;
-  color: #000000;
-  text-decoration: none;
-  border-radius: 12px;
-  font-weight: 600;
-  font-size: 16px;
-  text-align: center;
-  transition: all 0.3s ease;
-  border: 2px solid #5bf3b5;
+/* Tier card action sits at the bottom of the card. */
+.pricing-card .button {
   margin-top: auto;
-}
-
-.cta-button:hover {
-  background: transparent;
-  color: #5bf3b5;
-  transform: translateY(-2px);
-}
-
-.cta-button.secondary {
-  background: transparent;
-  color: #FFFFFF;
-  border-color: #FFFFFF;
-}
-
-.cta-button.secondary:hover {
-  background: #FFFFFF;
-  color: #111111;
 }
 
 @media (max-width: 768px) {
@@ -3057,13 +2937,6 @@ body.modal-open {
     font-size: 13px;
     flex-shrink: 0;
   }
-
-  .cta-button {
-    padding: 12px 10px;
-    font-size: 13px;
-    border-radius: 9px;
-    border-width: 1px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -3113,11 +2986,6 @@ body.modal-open {
   .feature-list li {
     font-size: 12px;
     padding: 7px 0;
-  }
-
-  .cta-button {
-    padding: 11px 8px;
-    font-size: 12px;
   }
 }
 
@@ -3222,7 +3090,7 @@ body.has-custom-cursor * {
 }
 
 .site-header__logo {
-  height: 16px;
+  height: 14px;
   filter: invert(1);
 }
 
@@ -3256,11 +3124,49 @@ body.has-custom-cursor * {
   margin: 0;
   min-height: clamp(540px, 78vh, 720px);
   padding: clamp(72px, 11vw, 120px) clamp(32px, 6vw, 96px) clamp(56px, 9vw, 96px);
-  overflow: hidden;
+  /* No overflow: hidden here: the backdrop below bleeds past the hero box. */
+  overflow: visible;
+  isolation: isolate;
+}
+
+/* Hero backdrop ("Ember horizon"): full-bleed (edge to edge), bleeds up behind
+   the sticky nav to the very top of the page (anything above the document top
+   is clipped). Near-black for most of the hero, with dark orange glowing up from
+   the bottom. The 400px upward bleed is solid near-black, so it only needs to
+   exceed the page-grid top padding + header height. */
+.hero::before,
+.hero::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -400px;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  pointer-events: none;
 }
 
 .hero::before {
-  display: none;
+  z-index: -2;
+  /* Stops are expressed relative to the hero box, not the 400px bleed:
+     calc(f * 100% + (1 - f) * 400px) puts a stop at fraction f of the hero. */
+  background: linear-gradient(to bottom,
+      #0c0a12 0%,
+      #140d18 calc(40% + 240px),
+      #2a1214 calc(58% + 168px),
+      #5c1d10 calc(74% + 104px),
+      #9a3412 calc(88% + 48px),
+      #c2410c 100%);
+}
+
+/* Film grain over the backdrop, under the content. */
+.hero::after {
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  opacity: 0.75;
+  mix-blend-mode: overlay;
 }
 
 .hero__content {
@@ -3287,6 +3193,7 @@ body.has-custom-cursor * {
 .hero__title {
   margin: 0 0 clamp(32px, 4.5vw, 48px);
   color: var(--foreground);
+  text-align: center;
   font-size: clamp(1.85rem, 3.6vw, 3.4rem);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -3296,19 +3203,25 @@ body.has-custom-cursor * {
 .hero__title-prefix {
   display: inline-block;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400;
   font-size: inherit;
   margin-bottom: 0.28em;
   white-space: nowrap;
 }
 
 .hero__title-accent {
-  background: linear-gradient(90deg, #0d3a2b 0%, #0d3c29 100%);
+  background: linear-gradient(100deg, #ffffff 0%, #ffedd5 30%, #fdba74 60%, #f97316 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  font-weight: 100;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-right: 0.08em;
+  font-family: 'degular', 'Degular', 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.08em;
+  font-style: italic;
+  font-weight: 300;
   letter-spacing: -0.03em;
   text-shadow: none;
   filter: none;
@@ -3339,19 +3252,8 @@ body.has-custom-cursor * {
   background: var(--muted);
 }
 
-.hero__subhead {
-  color: var(--muted-foreground);
-  font-size: 0.95rem;
-}
-
-.hero__stars,
 .testimonial-card__stars {
   color: var(--success);
-}
-
-.hero__star {
-  color: var(--success);
-  font-size: 0.9rem;
 }
 
 .hero__badges {
@@ -3369,7 +3271,6 @@ body.has-custom-cursor * {
   filter: none;
 }
 
-.hero__chip,
 .featured-badge,
 .tier-card__badge {
   border: 1px solid #a7f3d0;
@@ -3379,15 +3280,7 @@ body.has-custom-cursor * {
   box-shadow: none;
 }
 
-.hero__chip {
-  padding: 4px 9px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.button,
-.cta-button {
+.button {
   min-height: 40px;
   border-radius: var(--radius-lg);
   padding: 9px 14px;
@@ -3400,8 +3293,6 @@ body.has-custom-cursor * {
 
 .button,
 .button *,
-.cta-button,
-.cta-button *,
 a[href],
 a[href] *,
 button,
@@ -3415,15 +3306,13 @@ button * {
   transform: none;
 }
 
-.button--primary,
-.cta-button {
+.button--primary {
   border: 1px solid var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
 }
 
-.button--primary:hover,
-.cta-button:hover {
+.button--primary:hover {
   border-color: var(--primary);
   background: var(--background);
   color: var(--primary);
@@ -3431,15 +3320,13 @@ button * {
   transform: translateY(-1px);
 }
 
-.button--ghost,
-.cta-button.secondary {
+.button--ghost {
   border: 1px solid var(--border);
   background: var(--background);
   color: var(--foreground);
 }
 
-.button--ghost:hover,
-.cta-button.secondary:hover {
+.button--ghost:hover {
   background: var(--muted);
   color: var(--foreground);
 }
@@ -3743,7 +3630,6 @@ button * {
 }
 
 .lead-modal__body,
-.lead-modal__secondary,
 .lead-modal__input::placeholder {
   color: var(--muted-foreground);
 }
@@ -3876,7 +3762,7 @@ button * {
   }
 
   .site-header__logo {
-    height: 11px;
+    height: 10px;
     margin: 0;
     flex: 0 1 auto;
     min-width: 0;
@@ -3890,7 +3776,9 @@ button * {
     flex: 0 0 auto;
   }
 
-  .site-header__link {
+  .site-header__link,
+  .site-header__results,
+  .site-header__tiers {
     display: none;
   }
 
@@ -3907,18 +3795,6 @@ button * {
 
   .hero {
     padding: 48px 24px 12px;
-  }
-
-  .hero::before {
-    content: "";
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(110% 55% at 100% 0%, rgba(5, 150, 105, 0.06), transparent 62%),
-      radial-gradient(90% 45% at 0% 105%, rgba(5, 150, 105, 0.045), transparent 58%);
   }
 
   .hero__title {
@@ -3939,24 +3815,6 @@ button * {
     margin-bottom: 0;
   }
 
-  .hero__subhead-row {
-    gap: 10px;
-    align-items: center;
-  }
-
-  .hero__stars {
-    gap: 2px;
-  }
-
-  .hero__star {
-    font-size: 0.8rem;
-  }
-
-  .hero__subhead {
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-
   .hero__badges {
     width: 100%;
     max-width: none;
@@ -3964,6 +3822,7 @@ button * {
     gap: 10px 16px;
     flex-wrap: nowrap;
     align-items: center;
+    justify-content: center;
     border-top: 1px solid var(--border);
     border-radius: 0;
   }
@@ -3977,12 +3836,6 @@ button * {
     height: 17px;
   }
 
-  .hero__chip {
-    margin-left: auto;
-    padding: 4px 10px;
-    font-size: 0.7rem;
-  }
-
   .hero__actions {
     flex-direction: column;
     align-items: stretch;
@@ -3994,8 +3847,6 @@ button * {
   .hero__actions .button {
     width: 100%;
     max-width: none;
-    min-height: 52px;
-    font-size: 0.95rem;
   }
 
   .hero__actions .button--primary {
@@ -4146,11 +3997,6 @@ button * {
     font-size: 0.9rem;
   }
 
-  .cta-button {
-    padding: 13px 16px;
-    font-size: 0.9rem;
-  }
-
   /* --- Email marquee --- */
 
   .email-marquee__inner {
@@ -4256,13 +4102,6 @@ button * {
 
   .cta-section__actions .button {
     width: 100%;
-    min-height: 50px;
-  }
-
-  .cta-section .button--ghost {
-    border-color: rgba(255, 255, 255, 0.22);
-    background: transparent;
-    color: var(--primary-foreground);
   }
 
   /* --- FAQ --- */
@@ -4335,18 +4174,11 @@ textarea {
 /* --- Hero entrance --- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero__title,
-  .hero__support,
-  .hero__actions {
-    animation: hero-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .hero__support {
-    animation-delay: 0.12s;
-  }
-
-  .hero__actions {
-    animation-delay: 0.22s;
+  /* Only the primary CTA animates in; the headline and partner badges are
+     static. "backwards" fill releases the transform afterwards so hover
+     styles are unaffected. */
+  .hero__actions .button--primary {
+    animation: hero-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 }
 
@@ -4401,24 +4233,9 @@ textarea {
 
 @media (prefers-reduced-motion: no-preference) {
   .eyebrow::before,
-  .testimonials__eyebrow::before,
-  .hero__chip::before {
+  .testimonials__eyebrow::before {
     animation: chip-pulse 2.4s ease-out infinite;
   }
-}
-
-.hero__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.hero__chip::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--success);
 }
 
 @keyframes chip-pulse {
@@ -4457,7 +4274,6 @@ textarea {
 /* --- Tactile feedback + gentle card lift on pointer devices --- */
 
 .button:active,
-.cta-button:active,
 .person-card__linkedin:active,
 .faq-question:active {
   transform: scale(0.98);
@@ -5205,5 +5021,1420 @@ body.results-lightbox-open {
   .client-results__viewport,
   .case-study {
     transition: none;
+  }
+}
+
+
+/* ========== Hero: Ember horizon (dark) ==========
+   Light-on-dark treatment for everything sitting on the dark hero backdrop.
+   Kept last so it wins over the design-system and mobile layers above. */
+
+.hero__title {
+  color: #ffffff;
+  /* Partner badges sit close under the headline. */
+  margin-bottom: clamp(16px, 2.2vw, 24px);
+  /* 17% larger than the design-layer size, clamp(1.85rem, 3.6vw, 3.4rem). */
+  font-size: clamp(2.16rem, 4.2vw, 3.98rem);
+}
+
+/* Headline sits 15px higher than the design-layer padding-top. */
+.hero {
+  padding-top: calc(clamp(72px, 11vw, 120px) - 15px);
+}
+
+/* Both badge images are trimmed to their artwork (no transparent padding), so
+   one shared height makes them visually equal. */
+.hero__logo {
+  height: 28px;
+  filter: brightness(0) invert(1);
+  opacity: 0.85;
+}
+
+/* Breathing room between the partner badges and the CTAs. Primary pill +
+   link sit on one centred line. */
+.hero__actions {
+  align-items: center;
+  column-gap: 28px;
+  margin-top: clamp(20px, 2.8vw, 34px);
+}
+
+@media (max-width: 768px) {
+  /* 48px mobile padding-top, minus 15px. */
+  .hero {
+    padding-top: 33px;
+  }
+
+  .hero__badges {
+    border-top-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .hero__logo {
+    height: 20px;
+  }
+
+  .hero__title {
+    margin-bottom: 14px;
+    /* 17% larger than the mobile-layer size, clamp(2.05rem, 9vw, 2.6rem). */
+    font-size: clamp(2.4rem, 10.5vw, 3.04rem);
+  }
+
+  .hero__actions {
+    margin-top: 40px;
+  }
+
+  .hero__actions .button--link {
+    align-self: center;
+    width: auto;
+  }
+}
+
+/* ========== Body: premium pass ==========
+   Thin type and generous negative space below the hero. */
+
+/* Stats: three oversized thin numbers in one row, spread to the edges of the
+   content column ($4.9M flush left, 34.4% centred, 30+ flush right), with lots
+   of air. Their slide-in from the right follows scroll position with a viscous
+   lag, one after another; past a threshold each glides home and counts up. site-interactions.js drives
+   --stat-x / --stat-o and adds .is-tracking / .is-snapped. */
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  align-items: start;
+  column-gap: clamp(32px, 4vw, 64px);
+  row-gap: 56px;
+  /* Full-bleed, so the outer stats sit near the screen edges (roughly in line
+     with the nav), not inside the narrower content column. */
+  width: 100vw;
+  max-width: none;
+  margin-top: clamp(56px, 7vw, 104px);
+  margin-bottom: clamp(72px, 9vw, 128px);
+  margin-inline: calc(50% - 50vw);
+  padding-inline: clamp(24px, 3vw, 48px);
+}
+
+.stat-block {
+  text-align: left;
+}
+
+.stat-block:nth-child(2) {
+  text-align: center;
+}
+
+.stat-block:nth-child(3) {
+  text-align: right;
+}
+
+/* Follows the scroll directly: no transition while tracking. */
+.stat-block.is-tracking {
+  opacity: var(--stat-o, 0);
+  transform: translateX(var(--stat-x, 40vw));
+  will-change: transform, opacity;
+}
+
+/* Past the threshold: glide the rest of the way home. */
+.stat-block.is-snapped {
+  will-change: auto;
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stat-block__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.16em;
+  margin: 0;
+  color: var(--foreground);
+  /* 3× the old 40px card metric. */
+  /* Scales down so all three fit in the row. */
+  font-size: clamp(48px, 8.6vw, 120px);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.stat-block__label {
+  max-width: 22ch;
+  margin: clamp(12px, 1.4vw, 20px) 0 0;
+  color: var(--muted-foreground);
+  font-size: clamp(0.9375rem, 1.15vw, 1.125rem);
+  font-weight: 300;
+  letter-spacing: -0.005em;
+  line-height: 1.4;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.stat-block:nth-child(2) .stat-block__label {
+  margin-inline: auto;
+}
+
+.stat-block:nth-child(3) .stat-block__label {
+  margin-left: auto;
+}
+
+@media (max-width: 768px) {
+  .stats-row {
+    display: grid;
+    margin-top: 48px;
+    margin-bottom: 64px;
+    padding-inline: 20px;
+  }
+}
+
+/* Phones: too narrow for a row, so they stack, left-aligned. */
+@media (max-width: 640px) {
+  .stats-row {
+    grid-template-columns: 1fr;
+    justify-content: stretch;
+  }
+
+  .stat-block:nth-child(n) {
+    text-align: left;
+  }
+
+  .stat-block:nth-child(n) .stat-block__label {
+    margin-inline: 0;
+  }
+
+  .stat-block__number {
+    font-size: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-block {
+    transition: none;
+  }
+}
+
+/* "We're selective" statement between the stats row and the case rows.
+   Two-tone like the case-row statements: lead sentence in full colour, the
+   rest in grey. */
+
+.selective {
+  max-width: 1164px;
+  margin: clamp(120px, 15vw, 208px) auto 0;
+  padding: 0 20px;
+}
+
+.selective__text {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.selective__text strong {
+  color: var(--foreground);
+  font-weight: 400;
+}
+
+/* Letter spans from initSelectiveFill (site-interactions.js). Words stay
+   unbreakable so the split text wraps exactly like the original. */
+.selective__word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Each letter reserves the width of its bold (400) form via a hidden,
+   zero-height copy, so letters turning bold never shift the line. */
+.selective__char {
+  display: inline-grid;
+}
+
+.selective__char::after {
+  content: attr(data-ch);
+  height: 0;
+  overflow: hidden;
+  font-weight: 400;
+  visibility: hidden;
+}
+
+/* Case rows (replace the results carousel). From design-system/ "Case row":
+   heading over 8 of 12 columns, the dashboards under it in a soft well, and a
+   narrow proof column in the other 3. Rows alternate (--flip mirrors). The
+   design system's blueprint-grid well background is intentionally left out. */
+
+.cases {
+  display: grid;
+  gap: clamp(96px, 13vw, 192px);
+  max-width: 1164px;
+  margin: clamp(120px, 15vw, 208px) auto 0;
+  padding: 0 20px;
+}
+
+.case-row {
+  display: grid;
+  gap: 40px 20px;
+  align-items: center;
+}
+
+.case-row__title {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(2rem, 4.8vw, 3.5rem);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+/* Word-by-word fade-up (site-interactions.js splits the title into
+   .case-row__word spans and adds .is-words-in when it scrolls into view). */
+.case-row__title.is-split .case-row__word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.45em);
+  transition:
+    opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--word-delay, 0ms);
+}
+
+.case-row__title.is-words-in .case-row__word {
+  opacity: 1;
+  transform: none;
+}
+
+.case-row__visual {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  background: #f4f4f4;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+/* Fade the bottom edge into the page. */
+.case-row__visual::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 28%;
+  background: linear-gradient(to top, var(--background), transparent);
+  pointer-events: none;
+}
+
+/* Screenshots always sit flat: no rotation, skew or 3D tilt. The only
+   movement is the small vertical lift on hover (.case-row__open:hover). */
+.case-row__shot,
+.case-row__open img {
+  rotate: none;
+  transform: none;
+}
+
+.case-row__shot {
+  position: absolute;
+  width: 74%;
+  margin: 0;
+}
+
+.case-row__shot--back {
+  top: 9%;
+  left: 6%;
+}
+
+.case-row__shot--front {
+  right: 6%;
+  bottom: 12%;
+  z-index: 1;
+}
+
+/* Case 3's dashboards are very wide (short), so the default positions barely
+   overlap them: pull "before" down and "after" up so "after" covers about
+   half of it. */
+.case-row--stacked .case-row__shot--back {
+  top: 16%;
+}
+
+.case-row--stacked .case-row__shot--front {
+  bottom: 20%;
+}
+
+/* "After" screenshot layering on over the "before" one as the row scrolls in
+   (site-interactions.js drives --layer-y / --layer-o). Vertical translate
+   only, never rotated or skewed. Not clickable until it has landed. */
+.case-row__shot--front.is-layering {
+  opacity: var(--layer-o, 0);
+  transform: translateY(var(--layer-y, 120px));
+  will-change: transform, opacity;
+}
+
+.case-row__shot--front.is-layering:not(.is-layered) {
+  pointer-events: none;
+}
+
+.case-row__shot--front.is-layered {
+  will-change: auto;
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Centred without a transform: left/right 7% leaves 86% width. */
+.case-row__shot--solo {
+  top: 11%;
+  right: 7%;
+  left: 7%;
+  width: auto;
+}
+
+.case-row__open {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.case-row__open:hover {
+  rotate: none;
+  transform: translateY(-3px);
+}
+
+.case-row__open:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 3px;
+}
+
+.case-row__open img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 2px 2px rgba(0, 0, 0, 0.03),
+    0 12px 24px -8px rgba(0, 0, 0, 0.08);
+}
+
+.case-row__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* Two-tone sentence: the fact in full colour, the context in grey. */
+.case-row__statement {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: clamp(1.25rem, 1.9vw, 1.5rem);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.case-row__statement strong {
+  color: var(--foreground);
+  font-weight: 400;
+}
+
+.case-row__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-row__list-head {
+  color: var(--muted-foreground);
+  font-weight: 300;
+}
+
+/* 12 columns from 960px up. */
+@media (min-width: 960px) {
+  .case-row {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .case-row__title {
+    grid-row: 1;
+    grid-column: 1 / span 8;
+  }
+
+  .case-row__visual {
+    grid-row: 2;
+    grid-column: 1 / span 8;
+  }
+
+  .case-row__aside {
+    grid-row: 2;
+    grid-column: 10 / span 3;
+  }
+
+  .case-row--flip .case-row__title,
+  .case-row--flip .case-row__visual {
+    grid-column: 5 / span 8;
+  }
+
+  .case-row--flip .case-row__aside {
+    grid-column: 1 / span 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .case-row__visual {
+    aspect-ratio: 4 / 3.4;
+  }
+
+  .case-row__shot {
+    width: 88%;
+  }
+
+  .case-row__shot--solo {
+    right: 6%;
+    left: 6%;
+    width: auto;
+  }
+
+  .case-row__aside {
+    gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-row__open {
+    transition: none;
+  }
+}
+
+/* Story tiles (replace "Hear From Our Partners"). From design-system/:
+   video testimonials and a metric tile on a 7/5, 5/7 grid. Type follows the
+   homepage's thin scale rather than the design system's 600 weights. */
+
+.stories {
+  max-width: 1164px;
+  margin: clamp(120px, 15vw, 208px) auto 0;
+  padding: 0 20px;
+}
+
+.stories__grid {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 960px) {
+  .stories__grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .story--7 {
+    grid-column: span 7;
+  }
+
+  .story--5 {
+    grid-column: span 5;
+  }
+}
+
+.story {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  height: clamp(360px, 34vw, 440px);
+  margin: 0;
+  padding: 24px;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 0;
+  border-radius: 12px;
+  background: #f4f4f4;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+}
+
+.story__caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  max-width: 34ch;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story__quote {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.9vw, 1.5rem);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.story__meta {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+/* Video tile: thumbnail as the visual, caption on a dark fade. Clicking swaps
+   in the player (site-interactions.js, initStoryVideos). */
+.story--video {
+  background: #0c0a12;
+  color: #fff;
+  cursor: pointer;
+}
+
+.story--video .story__meta {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.story__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.story--video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgba(12, 10, 18, 0.88) 0%, rgba(12, 10, 18, 0.35) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+.story--video:hover .story__media {
+  transform: scale(1.03);
+  opacity: 1;
+}
+
+.story__play {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0c0a12;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story--video:hover .story__play {
+  transform: scale(1.08);
+}
+
+.story__play svg {
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+}
+
+.story iframe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Metric tile: for brands without a video. */
+.story__metric {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.story__metric-value {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.story__metric-value span {
+  color: var(--muted-foreground);
+}
+
+.story__logo {
+  width: auto;
+  height: 18px;
+  max-width: 96px;
+  margin-bottom: 8px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0);
+  opacity: 0.7;
+}
+
+@media (max-width: 959px) {
+  .story {
+    height: 380px;
+  }
+}
+
+/* Service tiers ("Choose your growth path"). From design-system/: one
+   bordered table with hairline dividers rather than three floating cards. */
+
+.tiers {
+  max-width: 1164px;
+  margin: clamp(120px, 15vw, 208px) auto 0;
+  padding: 0 20px;
+}
+
+.tiers__title,
+.stories__title,
+.faq__title {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(2rem, 4.8vw, 3.5rem);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.tiers__title {
+  margin-bottom: clamp(48px, 6vw, 80px);
+}
+
+/* Declared after the shared heading rule above, whose margin: 0 would reset it. */
+.stories__title {
+  margin-bottom: clamp(64px, 9vw, 120px);
+}
+
+.plans {
+  display: grid;
+  overflow: hidden;
+  gap: 1px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+@media (min-width: 960px) {
+  .plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+  background: var(--background);
+}
+
+.plan__top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 104px;
+}
+
+.plan__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.25rem, 1.9vw, 1.5rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+/* Name + "Recommended" badge side by side; the badge sits outside the h3 so
+   the heading (and the JSON-LD offer name) is just the tier name. */
+.plan__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #9a3412;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.plan__desc {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+.plan__includes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 0 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  list-style: none;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+}
+
+.plan__includes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.plan__includes svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.plans__foot {
+  margin: 20px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+}
+
+/* FAQ ("Questions brands ask before they start"). From design-system/:
+   heading in the left 4 of 12 columns, native <details> list in the right 7. */
+
+.faq {
+  display: grid;
+  gap: 40px 20px;
+  max-width: 1164px;
+  margin: clamp(120px, 15vw, 208px) auto;
+  padding: 0 20px;
+}
+
+@media (min-width: 960px) {
+  .faq {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .faq__head {
+    grid-column: 1 / span 4;
+    align-self: start;
+  }
+
+  .faq__list {
+    grid-column: 6 / span 7;
+  }
+}
+
+.faq__title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+}
+
+.faq__list {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.faq__item {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.faq__q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  color: var(--foreground);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq__q::-webkit-details-marker {
+  display: none;
+}
+
+.faq__q:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 4px;
+}
+
+.faq__q svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.faq__item[open] .faq__q svg {
+  transform: rotate(180deg);
+}
+
+.faq__a {
+  max-width: 60ch;
+  padding: 0 40px 24px 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.6;
+}
+
+.faq__a ul {
+  margin: 8px 0 0;
+  padding-left: 1.1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq__q svg {
+    transition: none;
+  }
+}
+
+/* Locomotive Scroll / Lenis adds html.lenis: native smooth scrolling fights
+   its easing, so turn it off there (other pages keep scroll-behavior: smooth). */
+html.lenis {
+  scroll-behavior: auto;
+}
+
+/* ========== Hero → page transition: Horizon Arc ==========
+   The white page rises into the bottom of the hero as a wide, shallow arc
+   (a planet's horizon), with the ember light glowing along its rim. The
+   client-logo strip sits inside the hero, in that glow, just above the rim.
+
+   Geometry: the ellipse is 200vw wide, so at the screen edges (±50vw) its top
+   edge has dropped ~13.4% of its half-height. A height of 15 × --arc-h makes
+   that drop equal to --arc-h: the arc peaks --arc-h above the hero's bottom
+   in the centre and meets the bottom exactly at the viewport edges. */
+
+.hero {
+  --arc-h: clamp(44px, 6.5vw, 104px);
+  --arc-glow-room: 260px;
+  padding-bottom: calc(var(--arc-h) + clamp(32px, 3.6vw, 52px));
+}
+
+.hero__horizon {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  height: calc(var(--arc-h) + var(--arc-glow-room));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero__horizon::before {
+  content: "";
+  position: absolute;
+  top: var(--arc-glow-room);
+  left: 50%;
+  width: 200vw;
+  height: calc(var(--arc-h) * 15);
+  margin-left: -100vw;
+  border-radius: 50%;
+  background: var(--background);
+  box-shadow:
+    /* crisp lit rim */
+    0 0 0 1px rgba(255, 237, 213, 0.9),
+    /* hot edge */
+    0 0 18px 4px rgba(253, 186, 116, 0.75),
+    /* ember halo the logos sit in */
+    0 0 70px 24px rgba(249, 115, 22, 0.5),
+    0 0 180px 70px rgba(194, 65, 12, 0.42),
+    /* warm light spilling just inside the white */
+    inset 0 34px 56px -34px rgba(253, 186, 116, 0.5);
+}
+
+/* Client logos on the dark glow (moved inside the hero). */
+.hero .client-logos {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  width: 100%;
+  max-width: 1120px;
+  margin: clamp(48px, 6vw, 80px) 0 0;
+  padding: 0;
+}
+
+.hero .client-logos__subhead {
+  max-width: 620px;
+  margin: 0 auto 14px;
+  padding: 0 20px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.hero .client-logos__viewport {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.hero .client-logos__image,
+.hero .client-logos__image.client-logos__image--linear {
+  height: 44px;
+  padding: 8px 14px;
+  filter: brightness(0) invert(1);
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  .hero {
+    --arc-h: 36px;
+    --arc-glow-room: 200px;
+    padding-bottom: calc(var(--arc-h) + 28px);
+  }
+
+  .hero .client-logos {
+    margin-top: 44px;
+  }
+
+  .hero .client-logos__subhead {
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
+  .hero .client-logos__image,
+  .hero .client-logos__image.client-logos__image--linear {
+    height: 34px;
+    padding: 6px 10px;
+  }
+}
+
+/* ========== Homepage header: flush bar, always at the top ==========
+   Scoped to .site-header--hero (homepage only): site-interactions.js, which
+   toggles .is-scrolled / .is-on-dark, only runs there. Other pages keep the
+   plain sticky pill.
+
+   The bar stays stuck to the very top of the viewport, full-bleed, square
+   corners, no divider, at every scroll position (it never turns into a pill).
+   At the top of the page it is clear, with no "Apply" CTA. Once .is-scrolled
+   is added (~100px of scroll) the glass fades in. The CTA only appears
+   (.show-cta) once the hero's own "Apply" button has scrolled up past the bar.
+
+   The glass lives on ::before so it can fade with opacity; gradient
+   backgrounds and backdrop-filter don't transition reliably on their own. */
+
+.site-header--hero {
+  top: 0;
+  width: 100vw;
+  max-width: none;
+  /* Cancel the page-grid top padding so the bar starts at y = 0. */
+  margin-top: -24px;
+  margin-inline: calc((100% - 100vw) / 2);
+  /* No border at all: the shared 1px (transparent) border sat outside the
+     glass layer (::before fills the padding box), leaving a 1px unblurred
+     strip along the top edge. */
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  /* Keep the logo and links lined up with the page content, not the screen edge. */
+  padding-left: calc((100vw - 100%) / 2 + 18px);
+  padding-right: calc((100vw - 100%) / 2 + 18px);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+
+/* The glass tint's colours are registered custom properties so the light/dark
+   swap can animate: a gradient background can't be transitioned directly, but
+   typed <color> properties feeding it can. */
+@property --hdr-glass-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --hdr-glass-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --hdr-glass-base {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+.site-header--hero::before {
+  --hdr-glass-top: rgba(255, 255, 255, 0.26);
+  --hdr-glass-bottom: rgba(255, 255, 255, 0.18);
+  --hdr-glass-base: color-mix(in oklch, var(--card) 42%, transparent);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--hdr-glass-top), var(--hdr-glass-bottom)),
+    var(--hdr-glass-base);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  backdrop-filter: blur(18px) saturate(1.35);
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    --hdr-glass-top 0.45s ease,
+    --hdr-glass-bottom 0.45s ease,
+    --hdr-glass-base 0.45s ease;
+}
+
+.site-header--hero.is-scrolled::before {
+  opacity: 1;
+}
+
+/* No CTA while the hero's own "Apply" button is still on screen below the bar. */
+.site-header--hero:not(.show-cta) .site-header__cta {
+  display: none;
+}
+
+.site-header--hero.show-cta .site-header__cta {
+  animation: header-cta-in 0.3s ease both;
+}
+
+@keyframes header-cta-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Colours while the header sits over the dark hero. site-interactions.js
+   toggles .is-on-dark off once the header scrolls past the hero; the class is
+   also in the markup so the first paint is already correct. */
+.site-header--hero.is-on-dark::before {
+  --hdr-glass-top: rgba(255, 255, 255, 0.10);
+  --hdr-glass-bottom: rgba(255, 255, 255, 0.05);
+  --hdr-glass-base: rgba(12, 10, 18, 0.25);
+}
+
+/* Logo and links cross-fade between the dark and light treatments. */
+.site-header--hero .site-header__logo {
+  transition: filter 0.45s ease;
+}
+
+.site-header--hero .site-header__link {
+  transition: background-color 0.2s ease, color 0.45s ease;
+}
+
+/* The CTA's primary style swaps colours instantly on hover (no mid-tone
+   flash), so its colour transition is only switched on for the moment the
+   header changes theme: site-interactions.js adds .is-theming briefly. */
+.site-header--hero.is-theming .site-header__cta,
+.site-header--hero.is-theming .site-header__results,
+.site-header--hero.is-theming .site-header__tiers {
+  transition:
+    background-color 0.45s ease,
+    color 0.45s ease,
+    border-color 0.45s ease;
+}
+
+.site-header.is-on-dark .site-header__logo {
+  filter: none;
+}
+
+.site-header.is-on-dark .site-header__link {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.site-header.is-on-dark .site-header__link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .site-header--hero {
+    /* Same height with or without the CTA, so the page doesn't jump when it appears. */
+    min-height: 52px;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-header--hero {
+    margin-top: -12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header--hero::before,
+  .site-header--hero .site-header__logo,
+  .site-header--hero .site-header__link,
+  .site-header--hero.is-theming .site-header__cta,
+  .site-header--hero.is-theming .site-header__results,
+  .site-header--hero.is-theming .site-header__tiers {
+    transition: none;
+  }
+
+  .site-header--hero.show-cta .site-header__cta {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   Buttons: canonical system (HOMEPAGE ONLY)
+   ---------------------------------------------------------------------
+   Every button style on the homepage lives here. Scoped to body.page-home
+   so the other pages that share styles.css keep their existing .button /
+   .button--ghost styles untouched.
+
+   Markup:   <a class="button button--primary [button--sm|button--lg] [button--block]">
+   Variants: .button--primary    the main action. Hover inverts to an outline.
+             .button--secondary  outline alternative (.button--ghost = alias).
+             .button--link       hyperlink-style action ("Explore service
+                                 tiers", "No thanks"): no box, underline
+                                 draws in on hover.
+   Shape:    every boxed button is a stadium (pill); .button--link has no box.
+   Sizes:    default 40px · .button--sm 36px · .button--lg 52px
+             .button--block = full width.
+   Surfaces: light by default. Add .surface-dark to a dark container (hero,
+             footer CTA panel); the header counts as dark while it has
+             .is-on-dark. Surfaces only swap the colour tokens below.
+   Placement (width, margins, order) belongs to the component placing it.
+   ===================================================================== */
+
+.page-home .button {
+  /* Colour tokens: light surface. Variants and .surface-dark override them. */
+  --btn-bg: var(--background);
+  --btn-fg: var(--foreground);
+  --btn-border: var(--border);
+  --btn-shadow: var(--shadow);
+  --btn-hover-bg: var(--muted);
+  --btn-hover-fg: var(--foreground);
+  --btn-hover-border: var(--border);
+  --btn-focus: var(--foreground);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--btn-border);
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: var(--btn-shadow);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.page-home .button:hover {
+  border-color: var(--btn-hover-border);
+  background: var(--btn-hover-bg);
+  color: var(--btn-hover-fg);
+  /* Restated so the legacy shared .button--primary:hover shadow/lift can't leak in. */
+  box-shadow: var(--btn-shadow);
+  transform: none;
+}
+
+.page-home .button:active {
+  transform: scale(0.98);
+}
+
+.page-home .button:focus-visible {
+  outline: 2px solid var(--btn-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Sizes ---- */
+
+.page-home .button--sm {
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 0.8125rem;
+}
+
+.page-home .button--lg {
+  min-height: 52px;
+  padding: 14px 24px;
+  font-size: 1rem;
+}
+
+.page-home .button--block {
+  display: flex;
+  width: 100%;
+}
+
+/* ---- Secondary (outline). .button--ghost is the legacy alias. ---- */
+
+.page-home .button--secondary,
+.page-home .button--ghost {
+  --btn-bg: var(--background);
+  --btn-fg: var(--foreground);
+  --btn-border: var(--border);
+  --btn-hover-bg: var(--muted);
+  --btn-hover-fg: var(--foreground);
+  --btn-hover-border: var(--border);
+}
+
+/* ---- Link: hyperlink-style, underline draws in on hover ----
+   The underline is a 1px background gradient whose width animates 0 -> 100%
+   (ease-in-out), drawn from the left. The full `background` is restated on
+   hover because .button:hover sets `background` too. */
+
+.page-home .button--link {
+  --btn-fg: var(--muted-foreground);
+  --btn-border: transparent;
+  --btn-shadow: none;
+  --btn-hover-fg: var(--foreground);
+  --btn-hover-border: transparent;
+
+  min-height: 0;
+  padding: 2px 0;
+  border-radius: 4px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+  transition:
+    color 0.3s ease-in-out,
+    background-size 0.35s ease-in-out;
+}
+
+.page-home .button--link:hover {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+}
+
+.page-home .button--link:active {
+  transform: none;
+}
+
+/* ---- Primary: solid at rest, inverts to an outline on hover ----
+   Hover swaps fill and text: the fill clears, the text takes the fill colour,
+   and the border (same colour) remains as the outline. Uses the shared
+   .button:hover rule through the hover tokens.
+
+   The swap is instant on purpose: fading fill and text in opposite directions
+   passes through a frame where both are the same mid-tone and the label
+   vanishes, which reads as a flash/glitch on quick hover-in-and-out. Only the
+   press (transform) animates. */
+
+.page-home .button--primary {
+  --btn-bg: var(--primary);
+  --btn-fg: var(--primary-foreground);
+  --btn-border: var(--primary);
+  --btn-hover-bg: transparent;
+  --btn-hover-fg: var(--primary);
+  --btn-hover-border: var(--primary);
+
+  font-weight: 400;
+  transition: transform 0.2s ease;
+}
+
+/* ---- Dark surfaces: token swaps only ---- */
+
+.page-home .surface-dark .button,
+.page-home .site-header.is-on-dark .button {
+  --btn-bg: rgba(255, 255, 255, 0.06);
+  --btn-fg: #ffffff;
+  --btn-border: rgba(255, 255, 255, 0.35);
+  --btn-hover-bg: rgba(255, 255, 255, 0.14);
+  --btn-hover-fg: #ffffff;
+  --btn-hover-border: rgba(255, 255, 255, 0.5);
+  --btn-focus: #ffffff;
+}
+
+.page-home .surface-dark .button--primary,
+.page-home .site-header.is-on-dark .button--primary {
+  --btn-bg: #ffffff;
+  --btn-fg: #1c1210;
+  --btn-border: #ffffff;
+  --btn-hover-bg: transparent;
+  --btn-hover-fg: #ffffff;
+  --btn-hover-border: #ffffff;
+}
+
+.page-home .surface-dark .button--link,
+.page-home .site-header.is-on-dark .button--link {
+  --btn-fg: rgba(255, 255, 255, 0.8);
+  --btn-border: transparent;
+  --btn-hover-fg: #ffffff;
+  --btn-hover-border: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-home .button,
+  .page-home .button--link {
+    transition: none;
+  }
+}
+
+/* Homepage on mobile: no nav bar at all. The hero backdrop already bleeds up
+   past the top of the page, so the dark band still reaches y = 0. */
+@media (max-width: 768px) {
+  .site-header--hero {
+    display: none;
   }
 }
