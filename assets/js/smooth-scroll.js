@@ -10,10 +10,45 @@
   window.essenceScroll = new window.LocomotiveScroll({
     lenisOptions: {
       lerp: 0.1,
-      smoothWheel: true,
-      // In-page links (#service-tiers, #client-results, …) glide too, landing
-      // clear of the sticky header (same 88px offset as initInitialHashScroll).
-      anchors: { offset: -88 }
+      smoothWheel: true
+    }
+  });
+})();
+
+// ── In-page links: scroll to the section without adding #hash to the URL ───
+// Clicks on links like href="#service-tiers" are handled here instead of by
+// the browser (or Lenis), so the address bar stays clean. Lands clear of the
+// sticky header (88px), or 24px from the top where the header is hidden
+// (homepage on mobile). Incoming URLs that already carry a hash are still
+// handled by initInitialHashScroll in site-interactions.js.
+(function initHashlessAnchors() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function headerOffset() {
+    const header = document.querySelector('.site-header');
+    const visible = header && getComputedStyle(header).display !== 'none';
+    return visible ? 88 : 24;
+  }
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+
+    const id = decodeURIComponent(link.getAttribute('href').slice(1));
+    const target = id && document.getElementById(id);
+    if (!target) return;
+
+    event.preventDefault();
+    const offset = headerOffset();
+
+    if (window.essenceScroll && typeof window.essenceScroll.scrollTo === 'function') {
+      window.essenceScroll.scrollTo(target, { offset: -offset });
+    } else {
+      const top = target.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     }
   });
 })();

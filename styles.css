@@ -5233,7 +5233,7 @@ body.results-lightbox-open {
    rest in grey. */
 
 .selective {
-  max-width: 1164px;
+  max-width: 1434px;
   margin: clamp(120px, 15vw, 208px) auto 0;
   padding: 0 20px;
 }
@@ -5283,7 +5283,7 @@ body.results-lightbox-open {
 .cases {
   display: grid;
   gap: clamp(96px, 13vw, 192px);
-  max-width: 1164px;
+  max-width: 1434px;
   margin: clamp(120px, 15vw, 208px) auto 0;
   padding: 0 20px;
 }
@@ -5540,7 +5540,7 @@ body.results-lightbox-open {
    homepage's thin scale rather than the design system's 600 weights. */
 
 .stories {
-  max-width: 1164px;
+  max-width: 1434px;
   margin: clamp(120px, 15vw, 208px) auto 0;
   padding: 0 20px;
 }
@@ -5723,7 +5723,7 @@ body.results-lightbox-open {
    bordered table with hairline dividers rather than three floating cards. */
 
 .tiers {
-  max-width: 1164px;
+  max-width: 1434px;
   margin: clamp(120px, 15vw, 208px) auto 0;
   padding: 0 20px;
 }
@@ -5862,7 +5862,7 @@ body.results-lightbox-open {
 .faq {
   display: grid;
   gap: 40px 20px;
-  max-width: 1164px;
+  max-width: 1434px;
   margin: clamp(120px, 15vw, 208px) auto;
   padding: 0 20px;
 }
@@ -6442,5 +6442,36 @@ html.lenis {
 @media (max-width: 768px) {
   .site-header--hero {
     display: none;
+  }
+}
+
+/* Body sections on laptops and up: 84% of the screen, capped at 1434px, so
+   13–14" laptops keep real side margins while large screens get the full
+   width. Below 960px they stay full-width with their 20px padding. */
+@media (min-width: 960px) {
+  .selective,
+  .cases,
+  .stories,
+  .tiers,
+  .faq {
+    max-width: min(1434px, 84vw);
+  }
+}
+
+/* Homepage header lines up with the body sections: the logo's left edge sits
+   where "We're selective…" starts, and the last nav item ends where the
+   sections' content ends. Same box as .selective/.cases/…: centred,
+   min(1434px, container) wide (84vw from 960px up), 20px inner padding.
+   Header and <main> share the same parent, so 100% here is that parent's
+   width, matching the sections' containing block. */
+.site-header--hero {
+  padding-left: calc((100vw - min(1434px, 100%)) / 2 + 20px);
+  padding-right: calc((100vw - min(1434px, 100%)) / 2 + 20px);
+}
+
+@media (min-width: 960px) {
+  .site-header--hero {
+    padding-left: calc((100vw - min(1434px, 84vw, 100%)) / 2 + 20px);
+    padding-right: calc((100vw - min(1434px, 84vw, 100%)) / 2 + 20px);
   }
 }
