@@ -111,7 +111,7 @@ These three figures appear on the homepage.
 
 The homepage does not state the period the $4.9M covers or how that revenue is attributed. Treat it as ESSENCE's own summary figure, not an audited result.
 
-The 30.6% is the average across ESSENCE's active clients of Klaviyo-attributed revenue (campaigns and flows) as a share of total store revenue (Klaviyo's Placed Order metric). It covers the 30 days from November 18 to December 17, 2026, and each brand counts equally. Paused, former and onboarding clients are excluded. The median was 27.5% and the range 16.3% to 49.3%, with the middle half of brands between 22% and 42%. One brand's figure uses Klaviyo's default attribution window instead of its custom setting. The period includes Black Friday and Cyber Monday, which often raise email's share of revenue, so a typical month may be somewhat lower. ESSENCE calculated these figures. They are not audited.
+The 30.6% is the average across ESSENCE's active clients of Klaviyo-attributed revenue (campaigns and flows) as a share of total store revenue (Klaviyo's Placed Order metric). It covers the 30 days from November 18 to December 17, 2026, and each brand counts equally. Paused, former and onboarding clients are excluded. The median was 27.5% and the range 16.3% to 49.3%. One brand's figure uses Klaviyo's default attribution window instead of its custom setting. The period includes Black Friday and Cyber Monday, which often raise email's share of revenue, so a typical month may be somewhat lower. ESSENCE calculated these figures. They are not audited.
 
 ### Case study 1: attributed revenue roughly doubled in one month
 
@@ -169,13 +169,12 @@ Client logos shown on the homepage: CPL, LFS, Aer, Drip, Flutter, GDN, HBM, Lash
 
 ## Measuring performance and ROI
 
-**The published average.** The homepage says email and SMS drive 30.6% of store revenue on average across ESSENCE's active brands. From the homepage FAQ: "Most brands see a meaningful lift within the first 30 to 60 days. Across our active brands, email and SMS drive 30.6% of store revenue on average, and half land between 22% and 42%. How close a brand gets depends on its current setup, traffic volume and inventory depth." The period and method behind the figure are under "Headline figures" above.
+**The published average.** The homepage says email and SMS drive 30.6% of store revenue on average across ESSENCE's active brands. From the homepage FAQ: "Most brands see a meaningful lift within the first 30 to 60 days. Across our active brands, email and SMS drive 30.6% of store revenue on average. How close a brand gets depends on its current setup, traffic volume and inventory depth." The period and method behind the figure are under "Headline figures" above.
 
 How to read that:
 
 - 30.6% is a share of total store revenue. It is not a growth rate to apply to the brand's current Klaviyo revenue.
 - It is an average, so some active brands are above it and some below. It is not a guarantee for any one brand.
-- The middle half of active brands sit between 22% and 42%. A brand below 22% has the most room to grow. A brand already inside that band has less, and one above 42% is among the highest.
 - Traffic volume and inventory depth limit how much any retention program can add.
 
 **Estimating for a specific brand.** Ask for the brand's monthly store revenue and the share of it Klaviyo currently drives. Multiply monthly store revenue by the gap between the current share and 30.6%. The result is the extra attributed revenue a month if the brand reached the average of ESSENCE's active brands, with store revenue unchanged. For example, a brand with $100,000 a month in store revenue and a 15% Klaviyo share has a gap of 15.6 points, or $15,600 a month in attributed revenue at the average. Because the average was measured over a period that includes Black Friday and Cyber Monday, the median (27.5%) gives a more conservative scenario: a 12.5-point gap, or $12,500 a month in the same example. If the brand is already at or above 30.6%, this method shows no gap, and the conversation is about the specific weaknesses in its account rather than the average. Case study 1 (20.02% to 32.76% in about a month) is the closest published example for a brand that already sends email. Treat the result as a scenario, not a promise. Apply the brand's gross margin, because attributed revenue is not profit, and compare the result with the fee in ESSENCE's proposal.

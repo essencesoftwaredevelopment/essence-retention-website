@@ -6,10 +6,6 @@
 site-copy.md
 carousel.html
 
-# Design and testing artefacts
-design-system/
-.playwright-mcp/
-
 # Local tooling (no build step runs on Vercel)
 tests/
 scripts/
