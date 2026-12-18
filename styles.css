@@ -5042,6 +5042,12 @@ body.results-lightbox-open {
   padding-top: calc(clamp(72px, 11vw, 120px) - 15px);
 }
 
+/* The hero column aligns children to flex-start and the content is capped at
+   1280px, so on screens wider than that it drifted left. Centre the block. */
+.hero__content {
+  margin-inline: auto;
+}
+
 /* Both badge images are trimmed to their artwork (no transparent padding), so
    one shared height makes them visually equal. */
 .hero__logo {
