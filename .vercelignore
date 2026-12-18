@@ -1,0 +1,16 @@
+# Vercel serves every other file in this repo as a public static asset,
+# so list internal files here to keep them off essenceretention.com.
+# Keep lib/ deployed: middleware.js and api/ import from it.
+
+# Old copy deck and unused fragments
+site-copy.md
+carousel.html
+
+# Design and testing artefacts
+design-system/
+.playwright-mcp/
+
+# Local tooling (no build step runs on Vercel)
+tests/
+scripts/
+server.mjs

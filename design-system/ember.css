@@ -1,0 +1,956 @@
+/* =====================================================================
+   ESSENCE design system  (v0.2, preview only)
+   ---------------------------------------------------------------------
+   Structure follows vercel.com: a 12-column page grid, headings that stand
+   alone, big visuals with a narrow proof column, image tiles with captions
+   in the corner, and very large gaps between sections. Neutral greys
+   everywhere; the ember gradient is kept for the hero only.
+
+   Namespaced (.ds-*, --ds-*) so it can sit next to styles.css.
+   Spec + migration map: design-system/README.md
+   ===================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+
+:root {
+  /* Neutrals */
+  --ds-bg: #fafafa;           /* page */
+  --ds-surface: #ffffff;      /* tiles, tables */
+  --ds-surface-2: #f2f2f2;    /* visual wells */
+  --ds-text: #171717;
+  --ds-text-2: #5c5c5c;       /* 6.4:1 on --ds-bg */
+  --ds-text-3: #8f8f8f;       /* decorative only, never body copy */
+  --ds-border: rgba(0, 0, 0, 0.08);
+  --ds-border-strong: rgba(0, 0, 0, 0.14);
+
+  /* Hero only */
+  --ds-ink: #0c0a12;
+  --ds-ink-2: #140d18;
+  --ds-ember-950: #2a1214;
+  --ds-ember-900: #5c1d10;
+  --ds-ember-700: #9a3412;
+  --ds-ember-500: #f97316;
+  --ds-ember-300: #fdba74;
+  --ds-ember-100: #ffedd5;
+  --ds-on-dark: #ffffff;
+  --ds-on-dark-2: rgba(255, 255, 255, 0.68);
+  --ds-on-dark-border: rgba(255, 255, 255, 0.18);
+
+  /* Type: one family. Headings 600, tight. */
+  --ds-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ds-h1: clamp(2.5rem, 6.2vw, 4.75rem);
+  --ds-h2: clamp(2rem, 4.8vw, 3.5rem);
+  --ds-h3: clamp(1.25rem, 1.9vw, 1.5rem);
+  --ds-copy: 1rem;
+  --ds-copy-sm: 0.875rem;
+
+  /* Layout */
+  --ds-page: 1080px;
+  --ds-margin: clamp(20px, 4vw, 32px);
+  --ds-col-gap: 20px;
+  --ds-section-gap: clamp(120px, 15vw, 208px);
+  --ds-row-gap: clamp(96px, 13vw, 192px);  /* between case rows */
+
+  /* Shape + depth: small radii, borders drawn with shadows. */
+  --ds-r-sm: 6px;
+  --ds-r-md: 12px;
+  --ds-r-pill: 999px;
+  --ds-ring: 0 0 0 1px var(--ds-border);
+  --ds-raised:
+    0 0 0 1px var(--ds-border),
+    0 2px 2px rgba(0, 0, 0, 0.03),
+    0 12px 24px -8px rgba(0, 0, 0, 0.08);
+
+  --ds-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --ds-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 2. Base ---------- */
+
+.ds-page {
+  margin: 0;
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  font-size: var(--ds-copy);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ds-page *,
+.ds-page *::before,
+.ds-page *::after {
+  box-sizing: border-box;
+}
+
+.ds-page img {
+  display: block;
+  max-width: 100%;
+}
+
+.ds-page :focus-visible {
+  outline: 2px solid var(--ds-ember-500);
+  outline-offset: 3px;
+}
+
+/* ---------- 3. Page grid ---------- */
+
+.ds-wrap {
+  width: 100%;
+  max-width: calc(var(--ds-page) + var(--ds-margin) * 2);
+  margin-inline: auto;
+  padding-inline: var(--ds-margin);
+}
+
+.ds-section {
+  margin-top: var(--ds-section-gap);
+}
+
+/* 12 columns from 960px up; one column below. */
+.ds-grid {
+  display: grid;
+  gap: 40px var(--ds-col-gap);
+}
+
+@media (min-width: 960px) {
+  .ds-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 4. Type ---------- */
+
+.ds-h1,
+.ds-h2,
+.ds-h3 {
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.ds-h1 {
+  font-size: var(--ds-h1);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.ds-h2 {
+  max-width: 18ch;
+  font-size: var(--ds-h2);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.ds-h3 {
+  font-size: var(--ds-h3);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.ds-copy {
+  margin: 0;
+  color: var(--ds-text-2);
+  font-size: var(--ds-copy);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.ds-copy-sm {
+  margin: 0;
+  color: var(--ds-text-2);
+  font-size: var(--ds-copy-sm);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* Two-tone sentence: the fact in full colour, the context in grey.
+   This replaces eyebrows, ledes and accent fonts. */
+.ds-statement {
+  margin: 0;
+  color: var(--ds-text-2);
+  font-size: var(--ds-h3);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.ds-statement strong {
+  color: var(--ds-text);
+  font-weight: inherit;
+}
+
+.ds-statement--xl {
+  max-width: 24ch;
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.ds-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 5. Buttons ---------- */
+
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--ds-r-pill);
+  font-family: var(--ds-font);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.ds-btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+.ds-btn--block {
+  width: 100%;
+}
+
+.ds-btn--primary {
+  background: var(--ds-text);
+  color: #fff;
+}
+
+.ds-btn--primary:hover {
+  background: #383838;
+}
+
+.ds-btn--secondary {
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  box-shadow: 0 0 0 1px var(--ds-border-strong);
+}
+
+.ds-btn--secondary:hover {
+  background: #f2f2f2;
+}
+
+.ds-dark .ds-btn--primary {
+  background: #fff;
+  color: var(--ds-ink);
+}
+
+.ds-dark .ds-btn--primary:hover {
+  background: #e6e6e6;
+}
+
+.ds-dark .ds-btn--secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  box-shadow: 0 0 0 1px var(--ds-on-dark-border);
+}
+
+.ds-dark .ds-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ds-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- 6. Hero ---------- */
+
+.ds-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ds-on-dark);
+}
+
+.ds-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(110% 65% at 50% 112%, rgba(249, 115, 22, 0.5), rgba(194, 65, 12, 0.3) 30%, transparent 64%),
+    linear-gradient(to bottom, var(--ds-ink) 0%, var(--ds-ink-2) 48%, var(--ds-ember-950) 70%, var(--ds-ember-900) 88%, var(--ds-ember-700) 100%);
+}
+
+.ds-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--ds-grain);
+  background-size: 220px 220px;
+  opacity: 0.55;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.ds-hero__main {
+  display: flex;
+  min-height: min(100svh, 920px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120px 0 48px;
+}
+
+.ds-hero__header {
+  display: flex;
+  max-width: 640px;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.ds-hero__title span {
+  display: block;
+  background: linear-gradient(100deg, #ffffff 0%, var(--ds-ember-100) 30%, var(--ds-ember-300) 62%, var(--ds-ember-500) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.ds-hero__sub {
+  max-width: 44ch;
+  color: var(--ds-on-dark-2);
+}
+
+.ds-hero .ds-buttons {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.ds-hero__badges {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.ds-hero__badges img {
+  height: 20px;
+  width: auto;
+  filter: brightness(0) invert(1);
+  opacity: 0.6;
+}
+
+/* ---------- 7. Logo marquee ---------- */
+
+.ds-marquee {
+  display: flex;
+  overflow: hidden;
+  padding: 8px 0 48px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.ds-marquee__track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 48px;
+  padding-right: 48px;
+  animation: ds-marquee 50s linear infinite;
+}
+
+.ds-marquee__logo {
+  height: 28px;
+  width: auto;
+  max-width: 112px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0) invert(1);
+  opacity: 0.55;
+}
+
+@keyframes ds-marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- 8. Statement (replaces the stat cards) ---------- */
+
+.ds-intro__text {
+  grid-column: 1 / span 11;
+}
+
+/* ---------- 9. Case row (replaces the results carousel) ----------
+   Heading over 8 columns, visual under it, proof column in the other 3.
+   --flip mirrors it. Rows alternate. */
+
+.ds-cases {
+  display: grid;
+  gap: var(--ds-row-gap);
+}
+
+.ds-case {
+  align-items: center;
+}
+
+.ds-case__title {
+  grid-column: 1 / span 8;
+}
+
+.ds-case__visual {
+  grid-column: 1 / span 8;
+}
+
+.ds-case__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  grid-column: 10 / span 3;
+}
+
+@media (min-width: 960px) {
+  .ds-case__title {
+    grid-row: 1;
+  }
+
+  .ds-case__visual,
+  .ds-case__aside {
+    grid-row: 2;
+  }
+
+  .ds-case--flip .ds-case__title,
+  .ds-case--flip .ds-case__visual {
+    grid-column: 5 / span 8;
+  }
+
+  .ds-case--flip .ds-case__aside {
+    grid-column: 1 / span 3;
+  }
+}
+
+@media (max-width: 959px) {
+
+  .ds-case__title,
+  .ds-case__visual,
+  .ds-case__aside {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Visual well: dashboards layered on a faint blueprint grid. */
+.ds-well {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--ds-r-md);
+  background:
+    linear-gradient(var(--ds-border) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--ds-border) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--ds-surface-2);
+  box-shadow: inset 0 0 0 1px var(--ds-border);
+}
+
+/* Fade the bottom edge into the page, like Vercel's visuals. */
+.ds-well::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 28%;
+  background: linear-gradient(to top, var(--ds-bg), transparent);
+  pointer-events: none;
+}
+
+.ds-shot {
+  position: absolute;
+  width: 74%;
+  margin: 0;
+}
+
+.ds-shot img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--ds-r-sm);
+  box-shadow: var(--ds-raised);
+}
+
+.ds-shot--back {
+  top: 9%;
+  left: 6%;
+}
+
+.ds-shot--front {
+  right: 6%;
+  bottom: 12%;
+  z-index: 1;
+}
+
+.ds-shot--solo {
+  top: 50%;
+  left: 50%;
+  width: 86%;
+  transform: translate(-50%, -54%);
+}
+
+.ds-shot__tag {
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-text);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.ds-shot--back .ds-shot__tag {
+  background: var(--ds-surface);
+  color: var(--ds-text-2);
+  box-shadow: var(--ds-ring);
+}
+
+@media (max-width: 640px) {
+  .ds-well {
+    aspect-ratio: 4 / 3.4;
+  }
+
+  .ds-shot {
+    width: 88%;
+  }
+}
+
+/* Short list under the proof sentence (Vercel's "Features" list). */
+.ds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ds-copy-sm);
+  font-weight: 500;
+}
+
+.ds-list__head {
+  color: var(--ds-text-2);
+  font-weight: 400;
+}
+
+/* ---------- 10. Section heading ---------- */
+
+.ds-head {
+  margin-bottom: 80px;
+}
+
+.ds-head .ds-h2 {
+  grid-column: 1 / span 8;
+}
+
+/* ---------- 11. Story tiles (quotes + videos merged) ---------- */
+
+.ds-tiles {
+  display: grid;
+  gap: var(--ds-col-gap);
+}
+
+@media (min-width: 960px) {
+  .ds-tiles {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .ds-tile--7 {
+    grid-column: span 7;
+  }
+
+  .ds-tile--5 {
+    grid-column: span 5;
+  }
+}
+
+.ds-tile {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  height: clamp(360px, 34vw, 440px);
+  margin: 0;
+  padding: 24px;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 0;
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-ring);
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  text-align: left;
+}
+
+.ds-tile__caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  max-width: 34ch;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-tile__quote {
+  margin: 0;
+  font-size: var(--ds-h3);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Video tile: the thumbnail is the visual, caption sits on a dark fade. */
+.ds-tile--video {
+  background: var(--ds-ink);
+  color: #fff;
+  cursor: pointer;
+}
+
+.ds-tile--video .ds-copy-sm {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ds-tile__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+  transition: transform 0.6s var(--ds-ease), opacity 0.3s ease;
+}
+
+.ds-tile--video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgba(12, 10, 18, 0.88) 0%, rgba(12, 10, 18, 0.35) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+.ds-tile--video:hover .ds-tile__media {
+  transform: scale(1.03);
+  opacity: 1;
+}
+
+.ds-tile__play {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ds-ink);
+  transition: transform 0.3s var(--ds-ease);
+}
+
+.ds-tile--video:hover .ds-tile__play {
+  transform: scale(1.08);
+}
+
+.ds-tile__play svg {
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+}
+
+.ds-tile iframe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Metric tile: for brands without a video. */
+.ds-tile__metric {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ds-tile__metric b {
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.ds-tile__metric b span {
+  color: var(--ds-text-3);
+  font-weight: 400;
+}
+
+.ds-tile__logo {
+  height: 18px;
+  width: auto;
+  max-width: 96px;
+  margin-bottom: 8px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0);
+  opacity: 0.7;
+}
+
+@media (max-width: 959px) {
+  .ds-tile {
+    height: 380px;
+  }
+}
+
+/* ---------- 12. Pricing table (service tiers) ----------
+   One bordered table with hairline dividers, not three floating cards. */
+
+.ds-plans {
+  display: grid;
+  overflow: hidden;
+  gap: 1px;
+  border-radius: var(--ds-r-md);
+  background: var(--ds-border);
+  box-shadow: var(--ds-ring);
+}
+
+@media (min-width: 960px) {
+  .ds-plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ds-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+  background: var(--ds-surface);
+}
+
+.ds-plan__top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 104px;
+}
+
+.ds-plan__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-ember-100);
+  color: var(--ds-ember-700);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.ds-plan__includes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--ds-border);
+  list-style: none;
+  font-size: var(--ds-copy-sm);
+}
+
+.ds-plan__includes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ds-plan__includes svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--ds-text);
+}
+
+.ds-plans__foot {
+  margin-top: 20px;
+}
+
+/* ---------- 13. Closing CTA ---------- */
+
+.ds-close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: var(--ds-section-gap);
+  text-align: center;
+}
+
+.ds-close .ds-h2 {
+  max-width: 16ch;
+}
+
+.ds-close .ds-buttons {
+  justify-content: center;
+  margin-top: 40px;
+}
+
+/* ---------- 14. FAQ ---------- */
+
+.ds-faq__head {
+  grid-column: 1 / span 4;
+  align-self: start;
+}
+
+.ds-faq__head .ds-h2 {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+}
+
+.ds-faq__list {
+  grid-column: 6 / span 7;
+  border-top: 1px solid var(--ds-border);
+}
+
+@media (max-width: 959px) {
+
+  .ds-faq__head,
+  .ds-faq__list {
+    grid-column: 1 / -1;
+  }
+}
+
+.ds-faq__item {
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-faq__q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ds-faq__q::-webkit-details-marker {
+  display: none;
+}
+
+.ds-faq__q svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--ds-text-2);
+  transition: transform 0.25s var(--ds-ease);
+}
+
+.ds-faq__item[open] .ds-faq__q svg {
+  transform: rotate(180deg);
+}
+
+.ds-faq__a {
+  max-width: 60ch;
+  padding: 0 40px 24px 0;
+  color: var(--ds-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.ds-faq__a ul {
+  margin: 8px 0 0;
+  padding-left: 1.1em;
+}
+
+/* ---------- 15. Footer ---------- */
+
+.ds-footer {
+  padding: 64px 0 48px;
+  border-top: 1px solid var(--ds-border);
+  font-size: var(--ds-copy-sm);
+}
+
+.ds-footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  grid-column: 1 / span 6;
+}
+
+.ds-footer__logo {
+  height: 14px;
+  width: auto;
+  filter: invert(1);
+}
+
+.ds-footer__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  grid-column: span 2;
+}
+
+.ds-footer__col p {
+  margin: 0 0 4px;
+  font-weight: 500;
+}
+
+.ds-footer a {
+  color: var(--ds-text-2);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.ds-footer a:hover {
+  color: var(--ds-text);
+}
+
+@media (max-width: 959px) {
+
+  .ds-footer__brand,
+  .ds-footer__col {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- 16. Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-marquee__track {
+    animation: none;
+  }
+
+  .ds-page * {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -25,6 +25,7 @@ The homepage, booking page and support page answer with Markdown when you send t
 
 - [Homepage](https://essenceretention.com/): Results, client case studies, service tiers, team and FAQ
 - [Book a Free Demo](https://essenceretention.com/booking): Five-question booking form and calendar for a 30-minute discovery call
+- [Agent brief](https://essenceretention.com/agents.md): Detailed brief for assistants helping a brand decide whether ESSENCE fits: services, client fit, published results and their limits, how engagements run, tiers and common questions
 - [Support](https://essenceretention.com/support): Contact details, mailing address and help for the Essence Retention app
 - [Essence Retention app privacy policy](https://essenceretention.com/essence-ai/privacy): How the Essence Retention mobile app collects, uses and protects data
 - [ESSENCE Notion Connector privacy policy](https://essenceretention.com/privacy-policy): Privacy policy for the ESSENCE Notion Connector

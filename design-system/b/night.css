@@ -1,0 +1,1029 @@
+/* ==========================================================================
+   ESSENCE design system, direction B: "Night"
+   Reference: linear.app, resend.com, raycast.com.
+
+   One dark surface for the whole page. The ember colours from the live hero
+   are used only as light: a glow at the top, one glowing plan card, and the
+   horizon at the bottom. Everything else is white, greys and hairlines.
+
+   Namespaced .nt-* / --nt-* so it can sit next to styles.css and ember.css.
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --nt-bg: #08070a;
+  --nt-bg-2: #0e0d11;
+  --nt-bg-3: #15141a;
+  --nt-line: rgba(255, 255, 255, 0.08);
+  --nt-line-2: rgba(255, 255, 255, 0.14);
+
+  /* Text */
+  --nt-text: #f7f8f8;
+  --nt-text-2: #8a8f98;
+  --nt-text-3: #5f636b;
+
+  /* Ember, used as light only */
+  --nt-ember: #f97316;
+  --nt-ember-soft: #fdba74;
+  --nt-ember-deep: #9a3412;
+  --nt-ember-dark: #5c1d10;
+
+  /* Type */
+  --nt-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --nt-h1: clamp(2.75rem, 7vw, 5rem);
+  --nt-h2: clamp(2rem, 4.6vw, 3.5rem);
+  --nt-h3: clamp(1.25rem, 2vw, 1.5rem);
+
+  /* Layout */
+  --nt-page: 1120px;
+  --nt-margin: clamp(20px, 4vw, 32px);
+  --nt-section: clamp(112px, 14vw, 192px);
+
+  --nt-radius: 14px;
+  --nt-radius-sm: 8px;
+  --nt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --nt-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Base ---------- */
+
+.nt-page {
+  margin: 0;
+  background: var(--nt-bg);
+  color: var(--nt-text);
+  font-family: var(--nt-font);
+  font-size: 16px;
+  line-height: 1.6;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.nt-page *,
+.nt-page *::before,
+.nt-page *::after {
+  box-sizing: border-box;
+}
+
+.nt-page img {
+  display: block;
+  max-width: 100%;
+}
+
+.nt-wrap {
+  width: 100%;
+  max-width: calc(var(--nt-page) + var(--nt-margin) * 2);
+  margin: 0 auto;
+  padding: 0 var(--nt-margin);
+}
+
+.nt-section {
+  padding-top: var(--nt-section);
+}
+
+/* ---------- Type ---------- */
+
+.nt-h1,
+.nt-h2,
+.nt-h3 {
+  margin: 0;
+  font-weight: 500;
+  color: var(--nt-text);
+  text-wrap: balance;
+}
+
+.nt-h1 {
+  font-size: var(--nt-h1);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.nt-h2 {
+  font-size: var(--nt-h2);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+
+.nt-h3 {
+  font-size: var(--nt-h3);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+/* White fading to grey, top to bottom. Headlines only. */
+.nt-shine {
+  background: linear-gradient(180deg, #fff 25%, rgba(255, 255, 255, 0.55) 110%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nt-copy {
+  margin: 0;
+  color: var(--nt-text-2);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+.nt-copy-sm {
+  margin: 0;
+  color: var(--nt-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+/* Two-tone heading: the claim in white, the context in grey.
+   <h2 class="nt-h2 nt-pair">Claim. <span>Context.</span></h2> */
+.nt-pair span {
+  color: var(--nt-text-3);
+}
+
+.nt-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
+
+.nt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 500 15px/1 var(--nt-font);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.nt-btn:active {
+  transform: scale(0.98);
+}
+
+.nt-btn--primary {
+  background: var(--nt-text);
+  color: #08070a;
+}
+
+.nt-btn--primary:hover {
+  background: #fff;
+}
+
+.nt-btn--ghost {
+  border-color: var(--nt-line-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--nt-text);
+}
+
+.nt-btn--ghost:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.nt-btn--sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.nt-btn--block {
+  width: 100%;
+}
+
+.nt-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nt-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------- Top bar ---------- */
+
+.nt-bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 64px;
+  border-bottom: 1px solid var(--nt-line);
+}
+
+.nt-bar .nt-wrap {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nt-bar__logo {
+  height: 13px;
+  width: auto;
+}
+
+.nt-bar nav {
+  display: flex;
+  gap: 2px;
+}
+
+.nt-bar nav a {
+  padding: 6px 12px;
+  color: var(--nt-text-2);
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.nt-bar nav a:hover {
+  color: var(--nt-text);
+}
+
+@media (max-width: 760px) {
+  .nt-bar nav {
+    display: none;
+  }
+}
+
+/* ---------- Hero ---------- */
+
+.nt-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: clamp(140px, 18vw, 184px);
+  text-align: center;
+}
+
+/* The ember from the live hero, turned into light falling from above. */
+.nt-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 50% 38% at 50% 0%, rgba(249, 115, 22, 0.28), transparent 70%),
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(154, 52, 18, 0.3), transparent 75%);
+}
+
+.nt-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: var(--nt-grain);
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.nt-hero__title {
+  max-width: 15ch;
+  margin: 0 auto;
+}
+
+.nt-hero__sub {
+  max-width: 34rem;
+  margin: 24px auto 0;
+}
+
+.nt-hero .nt-buttons {
+  justify-content: center;
+  margin-top: 36px;
+}
+
+/* Product shot: a real result in a window, tilted back and fading out. */
+.nt-window {
+  position: relative;
+  max-width: 1040px;
+  margin: clamp(56px, 8vw, 88px) auto 0;
+  padding: 0 var(--nt-margin);
+  perspective: 2200px;
+}
+
+.nt-window__frame {
+  overflow: hidden;
+  border: 1px solid var(--nt-line-2);
+  border-radius: var(--nt-radius);
+  background: var(--nt-bg-2);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 -20px 80px -30px rgba(249, 115, 22, 0.35),
+    0 40px 120px -30px rgba(0, 0, 0, 0.9);
+  transform: rotateX(16deg);
+  transform-origin: 50% 0%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 92%);
+}
+
+.nt-window__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--nt-line);
+  color: var(--nt-text-2);
+  font-size: 13px;
+  text-align: left;
+}
+
+.nt-window__bar b {
+  color: var(--nt-text);
+  font-weight: 500;
+}
+
+.nt-window__img {
+  width: 100%;
+  padding: 10px;
+}
+
+.nt-window__img img {
+  width: 100%;
+  border-radius: 6px;
+}
+
+/* ---------- Logo wall ---------- */
+
+.nt-logos {
+  padding-top: clamp(24px, 4vw, 40px);
+  text-align: center;
+}
+
+.nt-logos__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  justify-items: center;
+  row-gap: 40px;
+  column-gap: 24px;
+  margin-top: 40px;
+}
+
+.nt-logos__grid img {
+  width: auto;
+  max-width: 112px;
+  height: 22px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.45;
+  transition: opacity 200ms ease;
+}
+
+.nt-logos__grid img.is-square {
+  height: 36px;
+}
+
+.nt-logos__grid img:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 760px) {
+  .nt-logos__grid {
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 28px;
+  }
+}
+
+/* ---------- Statement + stat strip ---------- */
+
+.nt-statement {
+  max-width: 24ch;
+}
+
+.nt-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: clamp(48px, 7vw, 80px);
+  border-top: 1px solid var(--nt-line);
+}
+
+.nt-stat {
+  padding: 28px 24px 0 0;
+}
+
+.nt-stat + .nt-stat {
+  padding-left: 24px;
+  border-left: 1px solid var(--nt-line);
+}
+
+.nt-stat b {
+  display: block;
+  color: var(--nt-text);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.nt-stat .nt-copy-sm {
+  margin-top: 12px;
+  max-width: 22ch;
+}
+
+@media (max-width: 640px) {
+  .nt-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .nt-stat,
+  .nt-stat + .nt-stat {
+    padding: 24px 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--nt-line);
+  }
+}
+
+/* ---------- Section head ---------- */
+
+.nt-head {
+  max-width: 21ch;
+  margin-bottom: clamp(40px, 6vw, 64px);
+}
+
+.nt-head--center {
+  margin-right: auto;
+  margin-left: auto;
+  text-align: center;
+}
+
+/* ---------- Case viewer (tabs + one window) ---------- */
+
+.nt-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px;
+  border: 1px solid var(--nt-line);
+  border-radius: 999px;
+  background: var(--nt-bg-2);
+  width: max-content;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.nt-tab {
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nt-text-2);
+  font: 500 14px/1 var(--nt-font);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.nt-tab:hover {
+  color: var(--nt-text);
+}
+
+.nt-tab[aria-selected="true"] {
+  background: var(--nt-bg-3);
+  color: var(--nt-text);
+  box-shadow: inset 0 0 0 1px var(--nt-line-2);
+}
+
+.nt-case {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  margin-top: 24px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--nt-line);
+  border-radius: calc(var(--nt-radius) + 6px);
+  background:
+    radial-gradient(ellipse 60% 80% at 100% 100%, rgba(249, 115, 22, 0.07), transparent 70%),
+    var(--nt-bg-2);
+}
+
+.nt-case[hidden] {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .nt-case {
+    grid-template-columns: 4fr 8fr;
+    gap: 48px;
+    align-items: center;
+  }
+}
+
+.nt-case__text .nt-h3 {
+  margin-bottom: 14px;
+}
+
+.nt-case__text .nt-copy-sm strong {
+  color: var(--nt-text);
+  font-weight: 500;
+}
+
+.nt-checks {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--nt-line);
+}
+
+.nt-checks li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--nt-line);
+  color: var(--nt-text);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nt-checks li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--nt-ember);
+  box-shadow: 0 0 10px var(--nt-ember);
+  transform: translateY(-2px);
+}
+
+.nt-case__shots {
+  display: grid;
+  gap: 12px;
+}
+
+.nt-shot {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--nt-line-2);
+  border-radius: var(--nt-radius-sm);
+  background: var(--nt-bg-3);
+}
+
+.nt-shot figcaption {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--nt-line);
+  color: var(--nt-text-2);
+  font-size: 12px;
+}
+
+.nt-shot figcaption b {
+  color: var(--nt-text);
+  font-weight: 500;
+}
+
+.nt-shot img {
+  width: 100%;
+}
+
+/* "Before" sits quieter than "After". */
+.nt-shot--dim img {
+  opacity: 0.7;
+  filter: saturate(0.6);
+}
+
+/* ---------- Testimonials ---------- */
+
+.nt-feature {
+  max-width: 22ch;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.nt-feature blockquote {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.nt-feature figcaption {
+  margin-top: 24px;
+  color: var(--nt-text-2);
+  font-size: 15px;
+}
+
+.nt-feature figcaption b {
+  color: var(--nt-text);
+  font-weight: 500;
+}
+
+.nt-videos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: clamp(48px, 7vw, 80px);
+}
+
+@media (max-width: 860px) {
+  .nt-videos {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nt-video {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nt-video__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--nt-line-2);
+  border-radius: var(--nt-radius);
+  background: var(--nt-bg-3);
+}
+
+.nt-video__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+  transition: opacity 240ms ease, transform 600ms var(--nt-ease);
+}
+
+.nt-video:hover .nt-video__media img {
+  opacity: 1;
+  transform: scale(1.03);
+}
+
+.nt-video__media iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.nt-video__play {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: rgba(8, 7, 10, 0.7);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px var(--nt-line-2);
+  color: var(--nt-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.nt-video__play svg {
+  width: 12px;
+  height: 12px;
+}
+
+.nt-video__quote {
+  display: block;
+  margin-top: 16px;
+  color: var(--nt-text);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.nt-video__who {
+  display: block;
+  margin-top: 4px;
+  color: var(--nt-text-2);
+  font-size: 14px;
+}
+
+/* Results quotes under the videos: plain text, divided by hairlines. */
+.nt-quotes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: clamp(48px, 7vw, 72px);
+  border-top: 1px solid var(--nt-line);
+}
+
+.nt-quote {
+  margin: 0;
+  padding: 28px 24px 0 0;
+}
+
+.nt-quote + .nt-quote {
+  padding-left: 24px;
+  border-left: 1px solid var(--nt-line);
+}
+
+.nt-quote b {
+  display: block;
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.nt-quote p {
+  margin: 14px 0 20px;
+  color: var(--nt-text-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.nt-quote img {
+  width: auto;
+  height: 18px;
+  max-width: 110px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.6;
+}
+
+@media (max-width: 760px) {
+  .nt-quotes {
+    grid-template-columns: 1fr;
+  }
+
+  .nt-quote,
+  .nt-quote + .nt-quote {
+    padding: 24px 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--nt-line);
+  }
+}
+
+/* ---------- Plans ---------- */
+
+.nt-plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .nt-plans {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nt-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--nt-line);
+  border-radius: calc(var(--nt-radius) + 4px);
+  background: var(--nt-bg-2);
+}
+
+/* The one place ember shows mid-page: a lit edge on the recommended plan. */
+.nt-plan--lit {
+  position: relative;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--nt-bg-2), var(--nt-bg-2)) padding-box,
+    linear-gradient(160deg, rgba(253, 186, 116, 0.8), rgba(249, 115, 22, 0.25) 35%, var(--nt-line) 70%) border-box;
+  box-shadow: 0 30px 80px -40px rgba(249, 115, 22, 0.45);
+}
+
+.nt-plan__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nt-plan__name + .nt-copy-sm {
+  margin-top: 8px;
+}
+
+.nt-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.3);
+  color: var(--nt-ember-soft);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.nt-plan ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--nt-line);
+  list-style: none;
+}
+
+.nt-plan li {
+  display: flex;
+  gap: 10px;
+  color: var(--nt-text-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.nt-plan li svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--nt-text);
+}
+
+.nt-plans__foot {
+  margin-top: 24px;
+  text-align: center;
+}
+
+/* ---------- FAQ ---------- */
+
+.nt-faq {
+  max-width: 760px;
+  margin: 0 auto;
+  border-top: 1px solid var(--nt-line);
+}
+
+.nt-faq details {
+  border-bottom: 1px solid var(--nt-line);
+}
+
+.nt-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 0;
+  color: var(--nt-text);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.nt-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Plus that turns into a minus. */
+.nt-faq summary i {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.nt-faq summary i::before,
+.nt-faq summary i::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--nt-text-2);
+  transition: transform 240ms var(--nt-ease);
+}
+
+.nt-faq summary i::after {
+  transform: rotate(90deg);
+}
+
+.nt-faq details[open] summary i::after {
+  transform: rotate(0deg);
+}
+
+.nt-faq__a {
+  padding: 0 48px 24px 0;
+  color: var(--nt-text-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.nt-faq__a ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+/* ---------- Closing horizon ---------- */
+
+.nt-horizon {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: var(--nt-section);
+  padding: clamp(112px, 14vw, 176px) 0 clamp(140px, 18vw, 220px);
+  text-align: center;
+}
+
+/* The live hero's gradient, rising from the bottom edge. */
+.nt-horizon::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 110%, rgba(194, 65, 12, 0.9), rgba(154, 52, 18, 0.5) 35%, rgba(42, 18, 20, 0.4) 60%, transparent 80%);
+}
+
+.nt-horizon::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: var(--nt-grain);
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.nt-horizon .nt-h2 {
+  max-width: 16ch;
+  margin: 0 auto;
+}
+
+.nt-horizon .nt-copy {
+  max-width: 30rem;
+  margin: 20px auto 0;
+}
+
+.nt-horizon .nt-buttons {
+  justify-content: center;
+  margin-top: 36px;
+}
+
+/* ---------- Footer ---------- */
+
+.nt-footer {
+  border-top: 1px solid var(--nt-line);
+  padding: 32px 0 40px;
+}
+
+.nt-footer .nt-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nt-footer__logo {
+  height: 12px;
+  width: auto;
+  opacity: 0.8;
+}
+
+.nt-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.nt-footer a {
+  color: var(--nt-text-2);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.nt-footer a:hover {
+  color: var(--nt-text);
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nt-page *,
+  .nt-page *::before,
+  .nt-page *::after {
+    transition: none !important;
+  }
+
+  .nt-window__frame {
+    transform: none;
+  }
+}

@@ -6,7 +6,8 @@ import { MARKDOWN_PAGES } from "../lib/markdown-pages.mjs";
 import { SITE_ROUTES, findRoute, normalizePagePath } from "../lib/site-routes.mjs";
 import { readRepoFile, rootDir } from "./helpers.mjs";
 
-const SKIPPED_DIRS = new Set([".git", "node_modules", "assets", ".vercel"]);
+// design-system/ is a local reference, kept off the site by .vercelignore.
+const SKIPPED_DIRS = new Set([".git", "node_modules", "assets", ".vercel", "design-system"]);
 
 async function htmlFilesInRepo(dir = rootDir) {
   const files = [];

@@ -5080,8 +5080,16 @@ body.results-lightbox-open {
 
   .hero__title {
     margin-bottom: 14px;
-    /* 17% larger than the mobile-layer size, clamp(2.05rem, 9vw, 2.6rem). */
-    font-size: clamp(2.4rem, 10.5vw, 3.04rem);
+    /* Always two lines on phones: each half stays on one line, and the size
+       scales with the screen so the longer half ("Into Lifetime Customers",
+       measured at ~12 title-ems wide) fits inside the hero's 24px side
+       padding, with a little room to spare. */
+    font-size: min(2.6rem, calc((100vw - 48px) / 12.6));
+  }
+
+  .hero__title-prefix,
+  .hero__title-accent {
+    white-space: nowrap;
   }
 
   .hero__actions {
@@ -5972,12 +5980,18 @@ html.lenis {
 
 .hero__horizon {
   position: absolute;
-  z-index: -1;
-  bottom: 0;
+  /* Above the hero's film grain (::after, z-index -1) so the grain never
+     textures the white inside the arc: that white now matches the section
+     below exactly, with no seam at the hero's bottom edge. Still below the
+     content (z-index 1), including the client logos in the glow. */
+  z-index: 0;
+  /* 1px past the hero's bottom so no sub-pixel sliver of the orange
+     backdrop shows between the white arc and the section below. */
+  bottom: -1px;
   left: 50%;
   width: 100vw;
   margin-left: -50vw;
-  height: calc(var(--arc-h) + var(--arc-glow-room));
+  height: calc(var(--arc-h) + var(--arc-glow-room) + 1px);
   overflow: hidden;
   pointer-events: none;
 }
@@ -6000,8 +6014,11 @@ html.lenis {
     /* ember halo the logos sit in */
     0 0 70px 24px rgba(249, 115, 22, 0.5),
     0 0 180px 70px rgba(194, 65, 12, 0.42),
-    /* warm light spilling just inside the white */
-    inset 0 34px 56px -34px rgba(253, 186, 116, 0.5);
+    /* warm light spilling just inside the white. Scaled to the arc's
+       height so it has faded out before the hero's bottom edge; a fixed
+       56px spill ran past the bottom on mobile (36px arc) and left a faint
+       orange line against the white section below. */
+    inset 0 calc(var(--arc-h) * 0.3) calc(var(--arc-h) * 0.45) calc(var(--arc-h) * -0.3) rgba(253, 186, 116, 0.5);
 }
 
 /* Client logos on the dark glow (moved inside the hero). */
@@ -6437,10 +6454,17 @@ html.lenis {
   }
 }
 
-/* Homepage on mobile: no nav bar at all. The hero backdrop already bleeds up
-   past the top of the page, so the dark band still reaches y = 0. */
+/* Homepage on mobile: no nav bar, just the logo, centred at the top of the
+   hero. The header isn't sticky here, so it scrolls away with the page, and
+   its glass layer stays off. */
 @media (max-width: 768px) {
   .site-header--hero {
+    position: relative;
+    justify-content: center;
+  }
+
+  .site-header--hero .site-header__nav,
+  .site-header--hero::before {
     display: none;
   }
 }
@@ -6473,5 +6497,173 @@ html.lenis {
   .site-header--hero {
     padding-left: calc((100vw - min(1434px, 84vw, 100%)) / 2 + 20px);
     padding-right: calc((100vw - min(1434px, 84vw, 100%)) / 2 + 20px);
+  }
+}
+
+/* Booking modal (assets/js/booking-modal.js): the /booking page in an iframe
+   over the homepage, desktop only. */
+.booking-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+}
+
+.booking-modal[hidden] {
+  display: none;
+}
+
+.booking-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 10, 18, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.booking-modal__panel {
+  position: relative;
+  overflow: hidden;
+  width: min(1040px, 92vw);
+  height: min(820px, 90vh);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.booking-modal.is-open .booking-modal__backdrop,
+.booking-modal.is-open .booking-modal__panel {
+  opacity: 1;
+}
+
+.booking-modal.is-open .booking-modal__panel {
+  transform: none;
+}
+
+.booking-modal__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.booking-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(12, 10, 18, 0.06);
+  color: #0c0a12;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.booking-modal__close:hover {
+  background: rgba(12, 10, 18, 0.12);
+}
+
+.booking-modal__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+html.booking-modal-open {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-modal__backdrop,
+  .booking-modal__panel {
+    transition: none;
+  }
+}
+
+/* "Ask your AI about us" (hero, beside the primary CTA): a disclosure menu
+   of assistants, each opening a new tab with a prompt that points at
+   /agents.md. Colours are explicit because the hero is a dark surface that
+   remaps the theme variables. */
+.hero__content {
+  /* Above the client-logo strip (also z-index 1, later in the DOM) so the
+     open menu isn't covered by it. */
+  z-index: 2;
+}
+
+.ask-ai__menu {
+  position: relative;
+  align-self: center;
+}
+
+.ask-ai__toggle {
+  list-style: none;
+  cursor: pointer;
+}
+
+.ask-ai__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.ask-ai__options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  left: 50%;
+  display: flex;
+  min-width: 200px;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 20px 48px -12px rgba(0, 0, 0, 0.45);
+  list-style: none;
+  text-align: left;
+  transform: translateX(-50%);
+}
+
+.ask-ai__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #0c0a12;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.ask-ai__option:hover,
+.ask-ai__option:focus-visible {
+  background: #f4f4f4;
+}
+
+.ask-ai__option span {
+  color: #6b6b6b;
+}
+
+/* Mobile: a little more space between the primary CTA and "Ask your AI
+   about us" (on top of the actions' 10px column gap). */
+@media (max-width: 768px) {
+  .hero__actions .ask-ai__menu {
+    margin-top: 10px;
   }
 }

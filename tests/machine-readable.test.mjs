@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { SITE_ORIGIN, SITE_ROUTES, absoluteUrl, findRoute } from "../lib/site-routes.mjs";
 import { extractJsonLd, readRepoFile, visibleTextBlocks } from "./helpers.mjs";
 
-const ROOT_FILES = new Set(["/llms.txt", "/sitemap.xml", "/robots.txt"]);
+const ROOT_FILES = new Set(["/llms.txt", "/agents.md", "/sitemap.xml", "/robots.txt"]);
 const LINK_ITEM = /^- \[([^\]]+)\]\((https?:\/\/[^)\s]+)\)(?:: (.+))?$/;
 
 function assertSiteLinkResolves(url) {

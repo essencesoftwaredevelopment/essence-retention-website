@@ -18,16 +18,20 @@
 // ── In-page links: scroll to the section without adding #hash to the URL ───
 // Clicks on links like href="#service-tiers" are handled here instead of by
 // the browser (or Lenis), so the address bar stays clean. Lands clear of the
-// sticky header (88px), or 24px from the top where the header is hidden
+// sticky header (88px), or 24px from the top where it isn't pinned
 // (homepage on mobile). Incoming URLs that already carry a hash are still
 // handled by initInitialHashScroll in site-interactions.js.
 (function initHashlessAnchors() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  // 88px under a sticky header; 24px where it isn't sticky or is hidden
+  // (homepage on mobile shows only a logo that scrolls away).
   function headerOffset() {
     const header = document.querySelector('.site-header');
-    const visible = header && getComputedStyle(header).display !== 'none';
-    return visible ? 88 : 24;
+    if (!header) return 24;
+    const style = getComputedStyle(header);
+    const pinned = style.display !== 'none' && (style.position === 'sticky' || style.position === 'fixed');
+    return pinned ? 88 : 24;
   }
 
   document.addEventListener('click', (event) => {

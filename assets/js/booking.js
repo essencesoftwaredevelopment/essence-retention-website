@@ -9,6 +9,14 @@ import {
   stripDialCode,
 } from './booking-countries.js';
 
+// Loaded inside the homepage's booking modal (an iframe on desktop).
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) {
+  document.documentElement.classList.add('is-embedded');
+  // The logo goes to the homepage: open it in the top window, not the modal.
+  document.querySelector('.booking-logo')?.setAttribute('target', '_top');
+}
+
 const STORAGE_KEY = 'essence-booking';
 const TZ_STORAGE_KEY = 'essence-booking-tz';
 const FORM_STEPS = ['contact', 'phone', 'listSize', 'revenue', 'emailPct'];
@@ -29,7 +37,6 @@ const AVAILABILITY_MAX_DAYS = 56;
 
 const QUERY_ALIASES = {
   firstName: ['firstname', 'first_name', 'fname', 'first'],
-  lastName: ['lastname', 'last_name', 'lname', 'last'],
   email: ['email', 'mail'],
   website: ['website', 'url', 'site', 'domain'],
   phone: ['phone', 'tel', 'telephone', 'mobile'],
@@ -698,7 +705,6 @@ const state = {
   },
   answers: {
     firstName: '',
-    lastName: '',
     email: '',
     website: '',
     phone: '',
@@ -894,7 +900,6 @@ function maybeAutofillWebsite() {
 
 function collectAnswersFromDom() {
   state.answers.firstName = form.firstName.value.trim();
-  state.answers.lastName = form.lastName.value.trim();
   state.answers.email = form.email.value.trim();
   state.answers.website = normalizeWebsite(form.website?.value || '');
   state.answers.country = selectedCountry().iso;
@@ -912,7 +917,6 @@ function syncFilledState(input) {
 
 function applyAnswersToDom() {
   form.firstName.value = state.answers.firstName;
-  form.lastName.value = state.answers.lastName;
   form.email.value = state.answers.email;
   if (form.website) form.website.value = state.answers.website;
 
@@ -925,7 +929,7 @@ function applyAnswersToDom() {
   form.phone.value = stripDialCode(state.answers.phone, country);
   formatPhoneInput({ restoreCaret: false });
 
-  [form.firstName, form.lastName, form.email, form.website, form.phone].forEach((input) => {
+  [form.firstName, form.email, form.website, form.phone].forEach((input) => {
     if (input) syncFilledState(input);
   });
 
@@ -1036,7 +1040,6 @@ function clearStepErrors(stepId) {
 
 function validateContact() {
   const firstName = form.firstName.value.trim();
-  const lastName = form.lastName.value.trim();
   const email = form.email.value.trim();
   let ok = true;
 
@@ -1047,12 +1050,6 @@ function validateContact() {
     fieldError('firstName', '');
   }
 
-  if (lastName.length < 2) {
-    fieldError('lastName', 'Enter your last name.');
-    ok = false;
-  } else {
-    fieldError('lastName', '');
-  }
 
   if (!EMAIL_PATTERN.test(email)) {
     fieldError('email', 'Enter a valid email.');
@@ -1484,11 +1481,14 @@ async function mountCalendar() {
   updateChrome();
 }
 
-function bookPayload() {
+// The form no longer asks for a last name. The booking is sent with an empty
+// one; if it's rejected (400/422), it's retried once with "-" in its place
+// (see postBooking below).
+function bookPayload(lastName = '') {
   return {
     startTime: state.answers.meetingStart,
     firstName: state.answers.firstName,
-    lastName: state.answers.lastName,
+    lastName,
     email: state.answers.email,
     timezone: state.timezone || 'America/New_York',
     eventType: CALENDLY_EVENT_TYPE,
@@ -1563,14 +1563,20 @@ async function confirmBooking() {
       return;
     }
 
-    const response = await fetch(BOOK_URL, {
+    const postBooking = (lastName) => fetch(BOOK_URL, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(bookPayload()),
+      body: JSON.stringify(bookPayload(lastName)),
     });
+    let response = await postBooking('');
+    // Fallback: if the booking is rejected without a last name, retry once
+    // with "-". A rejected request booked nothing, so this can't double-book.
+    if (response.status === 400 || response.status === 422) {
+      response = await postBooking('-');
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw Object.assign(new Error(data.error || data.message || 'book'), {
@@ -1606,7 +1612,6 @@ function completeForm() {
 
   const payload = {
     first_name: state.answers.firstName,
-    last_name: state.answers.lastName,
     email: state.answers.email,
     website: state.answers.website,
     phone: state.answers.phone,
@@ -1625,7 +1630,6 @@ function completeForm() {
   posthog.identify(state.answers.email, {
     email: state.answers.email,
     first_name: state.answers.firstName,
-    last_name: state.answers.lastName,
     phone: state.answers.phone,
   });
   posthog.capture('booking_form_completed', payload, { transport: 'sendBeacon' });
@@ -2007,6 +2011,11 @@ function onGlobalKeydown(event) {
   }
 
   if (event.key === 'Escape') {
+    // In the homepage modal, Escape on the first step closes the modal.
+    if (IS_EMBEDDED && state.index === 0) {
+      window.parent.postMessage({ type: 'essence:booking-close' }, window.location.origin);
+      return;
+    }
     goBack();
     return;
   }

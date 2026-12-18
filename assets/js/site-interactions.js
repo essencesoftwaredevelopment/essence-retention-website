@@ -1400,6 +1400,26 @@
   window.addEventListener('resize', onScroll);
 })();
 
+// ── "Ask your AI about us" menu: close on outside click, Escape, or a pick ─
+(function initAskAiMenu() {
+  const menu = document.querySelector('.ask-ai__menu');
+  if (!menu) return;
+  const close = () => { menu.open = false; };
+
+  document.addEventListener('click', (event) => {
+    if (menu.open && !menu.contains(event.target)) close();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) {
+      close();
+      menu.querySelector('summary').focus();
+    }
+  });
+  menu.querySelectorAll('.ask-ai__option').forEach((link) => {
+    link.addEventListener('click', () => window.setTimeout(close, 0));
+  });
+})();
+
 // ── Story tiles: thumbnail until clicked, then the player loads in place ───
 (function initStoryVideos() {
   document.querySelectorAll('.story[data-yt]').forEach((tile) => {

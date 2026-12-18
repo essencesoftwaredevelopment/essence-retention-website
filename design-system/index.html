@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ESSENCE · Design system (preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="ember.css" />
+
+  <!-- Preview-only chrome: component tags, labels toggle, and a static stand-in
+       for the real header (the live header stays as it is). -->
+  <style>
+    .pv-toggle {
+      position: fixed;
+      z-index: 50;
+      right: 16px;
+      bottom: 16px;
+      height: 36px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 999px;
+      background: #171717;
+      color: #fff;
+      font: 500 13px/1 var(--ds-font);
+      cursor: pointer;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.4);
+    }
+
+    .pv-switch {
+      position: fixed;
+      z-index: 50;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      height: 36px;
+      padding: 3px;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+      font: 500 13px/1 var(--ds-font);
+    }
+
+    .pv-switch a {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: #5c5c5c;
+      text-decoration: none;
+    }
+
+    .pv-switch a[aria-current] {
+      background: #171717;
+      color: #fff;
+    }
+
+    .pv-tag {
+      position: absolute;
+      z-index: 5;
+      top: 12px;
+      left: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #f97316;
+      color: #0c0a12;
+      font: 500 11px/1 var(--ds-font);
+      pointer-events: none;
+    }
+
+    .pv-hide-tags .pv-tag {
+      display: none;
+    }
+
+    .pv-rel {
+      position: relative;
+    }
+
+    .pv-nav {
+      position: absolute;
+      z-index: 3;
+      inset: 0 0 auto;
+      height: 64px;
+    }
+
+    .pv-nav .ds-wrap {
+      display: flex;
+      height: 100%;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pv-nav img {
+      height: 13px;
+      width: auto;
+    }
+
+    .pv-nav nav {
+      display: flex;
+      gap: 4px;
+    }
+
+    .pv-nav nav a {
+      padding: 6px 10px;
+      border-radius: 999px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .pv-nav nav a:hover {
+      color: #fff;
+    }
+
+    @media (max-width: 760px) {
+      .pv-nav nav {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body class="ds-page">
+
+  <nav class="pv-switch" aria-label="Design direction">
+    <a href="./" aria-current="page">A · Light</a>
+    <a href="b/">B · Night</a>
+  </nav>
+  <button class="pv-toggle" type="button" data-toggle-tags aria-pressed="true">Hide labels</button>
+
+  <!-- ================= Hero + logo marquee ================= -->
+  <header class="ds-hero ds-dark">
+    <span class="pv-tag">Hero</span>
+
+    <div class="pv-nav">
+      <div class="ds-wrap">
+        <img src="../assets/images/ESSENCE-Retention.png" alt="ESSENCE Retention" />
+        <nav>
+          <a href="#results">Results</a>
+          <a href="#partners">Partners</a>
+          <a href="#tiers">Service tiers</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <a class="ds-btn ds-btn--primary ds-btn--sm" href="#apply">Apply to partner</a>
+      </div>
+    </div>
+
+    <div class="ds-wrap">
+      <div class="ds-hero__main">
+        <div class="ds-hero__header">
+          <h1 class="ds-h1 ds-hero__title">Turn one-time buyers <span>into lifetime customers</span></h1>
+          <p class="ds-copy ds-hero__sub">Retention systems for ecommerce brands, built and run on ESSENCE AI.</p>
+          <div class="ds-buttons">
+            <a class="ds-btn ds-btn--primary" href="#apply">Apply to partner with us</a>
+            <a class="ds-btn ds-btn--secondary" href="#tiers">Explore service tiers</a>
+          </div>
+          <div class="ds-hero__badges">
+            <img src="../assets/images/klaviyo-partners-white.png" alt="Klaviyo Partner" />
+            <img src="../assets/images/shopify-partners.png" alt="Shopify Partner" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-marquee" aria-label="Client logos">
+      <div class="ds-marquee__track" data-marquee></div>
+      <div class="ds-marquee__track" data-marquee aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main class="ds-wrap">
+
+    <!-- ================= Statement (replaces the two stat cards) ================= -->
+    <section class="ds-section ds-grid pv-rel">
+      <span class="pv-tag" style="top:-36px;left:0">Statement</span>
+      <p class="ds-statement ds-statement--xl ds-intro__text">
+        <strong>$4.9M generated for our partners.</strong>
+        Retention now drives 34.4% of their revenue, on average, across 30+ US ecommerce brands.
+      </p>
+    </section>
+
+    <!-- ================= Case rows (replaces the results carousel) ================= -->
+    <section class="ds-section ds-cases pv-rel" id="results">
+      <span class="pv-tag" style="top:-36px;left:0">Case row (alternates left / right)</span>
+
+      <article class="ds-case ds-grid">
+        <h2 class="ds-h2 ds-case__title">2x email and SMS revenue in under 30 days</h2>
+        <div class="ds-case__visual ds-well">
+          <figure class="ds-shot ds-shot--back">
+            <img src="../assets/images/results/new-ar-before.png" alt="Klaviyo summary, Aug 9 to Sep 9 2026: $33,538 attributed revenue, 20.02% of total" loading="lazy" />
+            <figcaption class="ds-shot__tag">Before · Aug 9 – Sep 9</figcaption>
+          </figure>
+          <figure class="ds-shot ds-shot--front">
+            <img src="../assets/images/results/new-ar-after.png" alt="Klaviyo summary, Sep 9 to Oct 9 2026: $75,936 attributed revenue, 32.76% of total" loading="lazy" />
+            <figcaption class="ds-shot__tag">After · Sep 9 – Oct 9</figcaption>
+          </figure>
+        </div>
+        <div class="ds-case__aside">
+          <p class="ds-statement"><strong class="ds-num">$33.5K to $75.9K</strong> in Klaviyo-attributed revenue, one month apart.</p>
+          <ul class="ds-list">
+            <li class="ds-list__head">Results</li>
+            <li class="ds-num">+126% attributed revenue</li>
+            <li class="ds-num">20% to 33% of total revenue</li>
+            <li>Live within 30 days</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="ds-case ds-case--flip ds-grid">
+        <h2 class="ds-h2 ds-case__title">$0 to $500K of retention revenue in 10 months</h2>
+        <div class="ds-case__visual ds-well">
+          <figure class="ds-shot ds-shot--solo">
+            <img src="../assets/images/results/new-cpl-before-and-after.png" alt="Klaviyo growth overview: $548K attributed revenue of $1.99M total store revenue" loading="lazy" />
+            <figcaption class="ds-shot__tag">Growth overview</figcaption>
+          </figure>
+        </div>
+        <div class="ds-case__aside">
+          <p class="ds-statement"><strong class="ds-num">$548K from retention</strong> out of $1.99M in total store revenue.</p>
+          <ul class="ds-list">
+            <li class="ds-list__head">Results</li>
+            <li class="ds-num">+224% store growth</li>
+            <li class="ds-num">32.5% revenue share, last 4 months</li>
+            <li>Built from zero flows</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="ds-case ds-grid">
+        <h2 class="ds-h2 ds-case__title">From 0.67% to 36.33% of revenue from Klaviyo</h2>
+        <div class="ds-case__visual ds-well">
+          <figure class="ds-shot ds-shot--back">
+            <img src="../assets/images/results/new-lin-before.png" alt="Klaviyo summary, April 2026: $49 attributed revenue, 0.67% of total" loading="lazy" />
+            <figcaption class="ds-shot__tag">Before · April 2026</figcaption>
+          </figure>
+          <figure class="ds-shot ds-shot--front">
+            <img src="../assets/images/results/new-lin-after.png" alt="Klaviyo summary, August 2026: $7,906 attributed revenue, 36.33% of total" loading="lazy" />
+            <figcaption class="ds-shot__tag">After · August 2026</figcaption>
+          </figure>
+        </div>
+        <div class="ds-case__aside">
+          <p class="ds-statement"><strong class="ds-num">$49 to $7,906</strong> in monthly Klaviyo-attributed revenue.</p>
+          <ul class="ds-list">
+            <li class="ds-list__head">Results</li>
+            <li class="ds-num">0.67% to 36.33% revenue share</li>
+            <li>April to August 2026</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================= Story tiles (quote cards + video cards merged) ================= -->
+    <section class="ds-section pv-rel" id="partners">
+      <span class="pv-tag" style="top:-36px;left:0">Story tiles</span>
+      <div class="ds-grid ds-head">
+        <h2 class="ds-h2">Founders who made retention a real channel</h2>
+      </div>
+
+      <div class="ds-tiles">
+        <button class="ds-tile ds-tile--video ds-tile--7" type="button" data-yt="sCkWw0e447Y" aria-label="Play Paige DeAngelo's video">
+          <img class="ds-tile__media" src="https://i.ytimg.com/vi/sCkWw0e447Y/hqdefault.jpg" alt="" loading="lazy" />
+          <span class="ds-tile__play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.6.6 0 0 0 .9.5l8-5.1a.6.6 0 0 0 0-1l-8-5.1a.6.6 0 0 0-.9.5Z" /></svg></span>
+          <span class="ds-tile__caption">
+            <span class="ds-tile__quote">“The best investment I've made in my business.”</span>
+            <span class="ds-copy-sm">Paige DeAngelo, founder of Aer Cosmetics. Grew 11x from 2024 to 2025.</span>
+          </span>
+        </button>
+
+        <button class="ds-tile ds-tile--video ds-tile--5" type="button" data-yt="aikdwBMh9Io" aria-label="Play John King's video">
+          <img class="ds-tile__media" src="https://i.ytimg.com/vi/aikdwBMh9Io/hqdefault.jpg" alt="" loading="lazy" />
+          <span class="ds-tile__play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.6.6 0 0 0 .9.5l8-5.1a.6.6 0 0 0 0-1l-8-5.1a.6.6 0 0 0-.9.5Z" /></svg></span>
+          <span class="ds-tile__caption">
+            <span class="ds-tile__quote">“They genuinely want to see you succeed.”</span>
+            <span class="ds-copy-sm">John King, founder of Spicy Wear. Up over 110% since partnering.</span>
+          </span>
+        </button>
+
+        <figure class="ds-tile ds-tile--5">
+          <div class="ds-tile__metric">
+            <b class="ds-num">20% <span>→</span> 33%</b>
+            <span class="ds-copy-sm">Share of revenue from email, first month to the following week.</span>
+          </div>
+          <figcaption class="ds-tile__caption">
+            <img class="ds-tile__logo" src="../assets/images/client-logos/linear.png" alt="Linear Bar" loading="lazy" />
+            <span class="ds-tile__quote">“Everyone on the team has been a pleasure to work with.”</span>
+          </figcaption>
+        </figure>
+
+        <button class="ds-tile ds-tile--video ds-tile--7" type="button" data-yt="axN1Eil39NU" aria-label="Play Gavin Kennelly's video">
+          <img class="ds-tile__media" src="https://i.ytimg.com/vi/axN1Eil39NU/hqdefault.jpg" alt="" loading="lazy" />
+          <span class="ds-tile__play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.6.6 0 0 0 .9.5l8-5.1a.6.6 0 0 0 0-1l-8-5.1a.6.6 0 0 0-.9.5Z" /></svg></span>
+          <span class="ds-tile__caption">
+            <span class="ds-tile__quote">“Their experience made it very seamless for us.”</span>
+            <span class="ds-copy-sm">Gavin Kennelly, founder of Young Irish Entrepreneurs.</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= Pricing table (service tiers) ================= -->
+    <section class="ds-section pv-rel" id="tiers">
+      <span class="pv-tag" style="top:-36px;left:0">Service tiers</span>
+      <div class="ds-grid ds-head">
+        <h2 class="ds-h2">Choose your growth path</h2>
+      </div>
+
+      <div class="ds-plans">
+        <article class="ds-plan">
+          <div class="ds-plan__top">
+            <h3 class="ds-h3 ds-plan__name">ESSENCE Core</h3>
+            <p class="ds-copy-sm">For brands building their first real retention engine.</p>
+          </div>
+          <a class="ds-btn ds-btn--secondary ds-btn--block" href="#apply">Apply for Core</a>
+          <ul class="ds-plan__includes">
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>4 active flows</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>8 campaigns a month</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Core segmentation</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Monthly strategy call</li>
+          </ul>
+        </article>
+
+        <article class="ds-plan">
+          <div class="ds-plan__top">
+            <h3 class="ds-h3 ds-plan__name">ESSENCE Scale <span class="ds-badge">Recommended</span></h3>
+            <p class="ds-copy-sm">For brands ready to make retention a primary revenue channel.</p>
+          </div>
+          <a class="ds-btn ds-btn--primary ds-btn--block" href="#apply">Apply for Scale</a>
+          <ul class="ds-plan__includes">
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>8 active flows</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>12 campaigns a month</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Advanced segmentation and A/B testing</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>SMS included</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Bi-weekly strategy and performance guarantee</li>
+          </ul>
+        </article>
+
+        <article class="ds-plan">
+          <div class="ds-plan__top">
+            <h3 class="ds-h3 ds-plan__name">ESSENCE Elite</h3>
+            <p class="ds-copy-sm">For 8-figure brands who treat retention as infrastructure.</p>
+          </div>
+          <a class="ds-btn ds-btn--secondary ds-btn--block" href="#apply">Apply for Elite</a>
+          <ul class="ds-plan__includes">
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Unlimited flows and campaigns</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Custom segmentation and reporting</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>SMS included</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Weekly strategy and performance guarantee</li>
+          </ul>
+        </article>
+      </div>
+      <p class="ds-copy-sm ds-plans__foot">Not sure which fits? We'll recommend one on the call.</p>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="ds-section ds-grid pv-rel" id="faq">
+      <span class="pv-tag" style="top:-36px;left:0">FAQ</span>
+      <div class="ds-faq__head">
+        <h2 class="ds-h2">Questions brands ask before they start</h2>
+      </div>
+      <div class="ds-faq__list">
+        <details class="ds-faq__item" open>
+          <summary class="ds-faq__q">What ROI do you typically generate for brands at our level?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <div class="ds-faq__a">Most brands see a meaningful lift within the first 30 to 60 days. Typical outcomes range from +15% to +40% in email/SMS attributed revenue, depending on current setup quality, traffic volume and inventory depth.</div>
+        </details>
+        <details class="ds-faq__item">
+          <summary class="ds-faq__q">How do you improve what we've already built without starting over?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <div class="ds-faq__a">We don't nuke accounts. We audit what exists, keep what's working, and rebuild only what's limiting results: messaging, segmentation, structure, timing, deliverability.</div>
+        </details>
+        <details class="ds-faq__item">
+          <summary class="ds-faq__q">How do you avoid list fatigue and unsubscribes?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <div class="ds-faq__a">We protect your list aggressively:
+            <ul>
+              <li>Engagement-based sending</li>
+              <li>Smart frequency caps</li>
+              <li>A value-first campaign mix</li>
+              <li>Deliverability monitoring</li>
+            </ul>
+          </div>
+        </details>
+        <details class="ds-faq__item">
+          <summary class="ds-faq__q">What's your onboarding process, how fast can we launch?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <div class="ds-faq__a">Most brands are live in 7 to 14 days: access and baseline capture, audit and roadmap, flow fixes and quick wins first, then the campaign engine.</div>
+        </details>
+        <details class="ds-faq__item">
+          <summary class="ds-faq__q">Do you handle everything or just consult and guide?<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <div class="ds-faq__a">Both, but most clients choose done-for-you: strategy, copy, design and build. We can also consult and direct your internal team.</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= Closing CTA ================= -->
+    <section class="ds-close pv-rel" id="apply">
+      <span class="pv-tag" style="top:-36px;left:0">Closing CTA</span>
+      <h2 class="ds-h2">Ready to scale your retention?</h2>
+      <div class="ds-buttons">
+        <a class="ds-btn ds-btn--primary" href="#">Apply to partner with us</a>
+        <a class="ds-btn ds-btn--secondary" href="#">Get a free retention audit</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Footer ================= -->
+  <footer class="ds-footer pv-rel">
+    <span class="pv-tag">Footer</span>
+    <div class="ds-wrap ds-grid">
+      <div class="ds-footer__brand">
+        <img class="ds-footer__logo" src="../assets/images/ESSENCE-Retention.png" alt="ESSENCE Retention" />
+        <span class="ds-copy-sm">© 2026 Essence Retention</span>
+      </div>
+      <nav class="ds-footer__col">
+        <p>Explore</p>
+        <a href="#results">Results</a>
+        <a href="#partners">Partners</a>
+        <a href="#tiers">Service tiers</a>
+      </nav>
+      <nav class="ds-footer__col">
+        <p>Support</p>
+        <a href="/support">Help</a>
+        <a href="mailto:jacques@essenceretention.com">Email us</a>
+      </nav>
+      <nav class="ds-footer__col">
+        <p>Legal</p>
+        <a href="/privacy-policy">Privacy policy</a>
+        <a href="/essence-ai/privacy">ESSENCE AI privacy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    // Logo marquee: two identical tracks, each slides its own width.
+    const logos = ['CPL', 'LFS', 'aer', 'drip', 'flutter', 'gdn', 'hbm', 'lashstar', 'oem', 'pmev', 'spicywear', 'ag', 'dal', 'linear'];
+    document.querySelectorAll('[data-marquee]').forEach((track, t) => {
+      logos.forEach((name) => {
+        const img = document.createElement('img');
+        img.className = 'ds-marquee__logo';
+        img.src = `../assets/images/client-logos/${name}.png`;
+        img.alt = t === 0 ? name : '';
+        track.appendChild(img);
+      });
+    });
+
+    // Video tiles: thumbnail until clicked, then the player loads in place.
+    document.querySelectorAll('[data-yt]').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube-nocookie.com/embed/${tile.dataset.yt}?autoplay=1&rel=0`;
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.title = tile.getAttribute('aria-label');
+        tile.appendChild(iframe);
+      }, { once: true });
+    });
+
+    // Preview labels.
+    const toggle = document.querySelector('[data-toggle-tags]');
+    toggle.addEventListener('click', () => {
+      const hidden = document.body.classList.toggle('pv-hide-tags');
+      toggle.textContent = hidden ? 'Show labels' : 'Hide labels';
+      toggle.setAttribute('aria-pressed', String(!hidden));
+    });
+  </script>
+</body>
+
+</html>
