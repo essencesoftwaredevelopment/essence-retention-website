@@ -30,6 +30,11 @@ posthog.init('phc_AWPpoUk36vJppq9rYn4SVVtE78HKvHAiGA2TEpPSGfnC', {
   session_recording: {
     collectFonts: true,
     inlineStylesheet: true,
+    // Keep canvas capture off (this overrides the PostHog project setting).
+    // PostHog's player swaps each captured canvas for an <img> and loses
+    // display: none after the first frame, so a hidden canvas pushes the whole
+    // page out of view and the replay goes white.
+    captureCanvas: { recordCanvas: false },
   },
   loaded: (ph) => {
     // Force replay to start for this session regardless of remote trigger gating.
