@@ -157,9 +157,69 @@ export const QUESTIONS = {
 
 export const QUESTION_IDS = Object.keys(QUESTIONS);
 
+// Q8's answers depend on Q7 (who is responsible): the same answer values, so
+// screen 11 and the report still key off them, worded for that owner, in the
+// order most likely for them, and without the ones that can't apply (no
+// "isn't delivering" when it's the founder or nobody). "Nothing significant"
+// stays last for everyone.
+export const BOTTLENECK_OPTIONS_BY_OWNER = {
+  founder: [
+    ['time', "I don't have enough time"],
+    ['expertise', "I don't have the specialist expertise"],
+    ['execution', 'I know what to do, but struggle to execute'],
+    ['prioritize', "I'm unsure what to prioritize"],
+  ],
+  'in-house': [
+    ['time', "Our team doesn't have enough time"],
+    ['expertise', 'Our team lacks specialist Klaviyo expertise'],
+    ['execution', 'We know what to do, but struggle to execute'],
+    ['partner', "Our team isn't delivering the results we need"],
+    ['prioritize', "We're unsure what to prioritize"],
+  ],
+  agency: [
+    ['partner', "Our agency isn't delivering"],
+    ['execution', 'Work is slow or inconsistent'],
+    ['expertise', 'Our agency lacks real Klaviyo expertise'],
+    ['prioritize', "There's no clear plan or priorities"],
+    ['time', 'Managing the agency takes too much of our time'],
+  ],
+  freelancer: [
+    ['partner', "Our freelancer isn't delivering"],
+    ['execution', "Our freelancer doesn't have enough capacity"],
+    ['expertise', "One person can't cover strategy, design and builds"],
+    ['prioritize', "There's no clear plan or priorities"],
+    ['time', 'Managing it takes too much of our time'],
+  ],
+  nobody: [
+    ['time', 'Nobody has time for it'],
+    ['expertise', "We don't have the expertise in-house"],
+    ['prioritize', "We don't know where to start"],
+    ['execution', 'We know what to do, but nobody does it'],
+  ],
+};
+
+// The options to show for a question, given the answers so far.
+export function questionOptions(questionId, answers = {}) {
+  const options = QUESTIONS[questionId]?.options || [];
+  const tailored = questionId === 'bottleneck' ? BOTTLENECK_OPTIONS_BY_OWNER[answers.owner] : null;
+  if (!tailored) return options;
+  const byValue = new Map(options.map((option) => [option.value, option]));
+  return [
+    ...tailored.map(([value, label]) => ({ ...byValue.get(value), label })),
+    ...options.filter((option) => option.secondary),
+  ];
+}
+
+// Whether an answer is one of the options shown, given the answers so far.
+export function isAnswerAllowed(questionId, value, answers = {}) {
+  if (!isValidAnswer(questionId, value)) return false;
+  if (questionId !== 'bottleneck') return true;
+  return questionOptions(questionId, answers).some((option) => option.value === value);
+}
+
 // Q1 has no "not sure" answer: "I'm not sure" opens a short looping screen
 // recording of where Klaviyo shows the share, and they then pick a band.
-// Made from assets/images/check-klaviyo-KAV.gif; the poster is the frame that
+// Converted from a screen-recording GIF; the poster is the frame that
 // points at the percentage, and is all that shows with reduced motion.
 export const SHARE_HELP = {
   label: "I'm not sure",
@@ -233,9 +293,10 @@ export function primaryAnswer(questionId, value) {
   return Array.isArray(answer) ? answer[0] || '' : answer;
 }
 
-export function optionLabel(questionId, value) {
+export function optionLabel(questionId, value, answers = {}) {
   if (isSlider(questionId) && typeof value === 'number') return `${formatRevenue(value)} a month`;
-  return findOption(questionId, value)?.label || '';
+  return questionOptions(questionId, answers).find((option) => option.value === value)?.label
+    || findOption(questionId, value)?.label || '';
 }
 
 // ── Formatting ───────────────────────────────────────────────────────────────
@@ -423,7 +484,7 @@ export const DIVISION_OF_WORK = {
     {
       title: 'ESSENCE',
       items: [
-        { icon: 'settings', label: 'Account Setup' },
+        { icon: 'settings', label: 'Account Audit' },
         { icon: 'users', label: 'Segmentation' },
         { icon: 'calendar-range', label: 'Campaign Planning' },
         { icon: 'workflow', label: 'Flow Structure' },
@@ -576,6 +637,12 @@ const BOTTLENECK_TOLD = {
   prioritize: "You're unsure what to prioritize.",
 };
 
+const PARTNER_TOLD = {
+  'in-house': "Your team isn't delivering the results you need.",
+  agency: "Your agency isn't delivering.",
+  freelancer: "Your freelancer isn't delivering.",
+};
+
 // Each priority links a stated problem to an action and what it supports.
 // They are hypotheses until real account data is reviewed, and never carry
 // their own revenue figure: that would double count the 35% scenario.
@@ -661,7 +728,10 @@ export function buildReport(answers = {}) {
     const observation = PROCESS_OBSERVATIONS[area.id][answers[area.id]];
     (observation.status === 'strength' ? working : told).push(observation.told);
   }
-  if (BOTTLENECK_TOLD[answers.bottleneck]) told.push(BOTTLENECK_TOLD[answers.bottleneck]);
+  const bottleneckTold = answers.bottleneck === 'partner' && PARTNER_TOLD[answers.owner]
+    ? PARTNER_TOLD[answers.owner]
+    : BOTTLENECK_TOLD[answers.bottleneck];
+  if (bottleneckTold) told.push(bottleneckTold);
   if (answers.bottleneck === 'nothing') working.push('No major obstacle right now.');
 
   const support = PATH_SUPPORT[answers.path];
@@ -674,7 +744,7 @@ export function buildReport(answers = {}) {
     support,
     proof: support.specialist ? proofFor(answers) : null,
     outcome: optionLabel('outcome', answers.outcome),
-    obstacle: answers.bottleneck === 'nothing' ? '' : optionLabel('bottleneck', answers.bottleneck),
+    obstacle: answers.bottleneck === 'nothing' ? '' : optionLabel('bottleneck', answers.bottleneck, answers),
     route: bookingRoute(answers),
   };
 }
@@ -740,7 +810,7 @@ export function canEnter(screenId, { answers = {}, contactComplete = false, book
   if (index < 0) return false;
   if (screenId === 'booked') return booked;
   const before = SCREEN_IDS.slice(0, index).filter((id) => QUESTIONS[id]);
-  if (!before.every((id) => isValidAnswer(id, answers[id]))) return false;
+  if (!before.every((id) => isAnswerAllowed(id, answers[id], answers))) return false;
   if (screenId === 'schedule') return contactComplete;
   return true;
 }

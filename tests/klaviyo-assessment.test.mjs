@@ -20,8 +20,10 @@ import {
   furthestScreen,
   googleCalendarUrl,
   isValidAnswer,
+  isAnswerAllowed,
   normalizeAnswer,
   optionLabel,
+  questionOptions,
   processObservations,
   progressFor,
   reportPriorities,
@@ -113,6 +115,40 @@ describe("klaviyo assessment questions", () => {
 
   it("gives every answer and visual an icon that exists", () => {
     for (const icon of allIcons()) assert.ok(ICONS[icon], icon);
+  });
+});
+
+describe("klaviyo assessment bottleneck options", () => {
+  const values = (owner) => questionOptions("bottleneck", { owner }).map((option) => option.value);
+
+  it("words and orders the bottleneck answers for whoever is responsible", () => {
+    assert.equal(questionOptions("bottleneck", { owner: "founder" })[0].label, "I don't have enough time");
+    assert.equal(values("agency")[0], "partner");
+    assert.equal(questionOptions("bottleneck", { owner: "agency" })[0].label, "Our agency isn't delivering");
+    assert.equal(questionOptions("bottleneck", { owner: "freelancer" })[0].label, "Our freelancer isn't delivering");
+    assert.equal(optionLabel("bottleneck", "partner", { owner: "in-house" }), "Our team isn't delivering the results we need");
+  });
+
+  it("only offers answers that can apply, with 'nothing' last", () => {
+    for (const owner of QUESTIONS.owner.options) {
+      const options = questionOptions("bottleneck", { owner: owner.value });
+      assert.equal(options.at(-1).value, "nothing", owner.value);
+      assert.equal(new Set(options.map((option) => option.value)).size, options.length, owner.value);
+      for (const option of options) assert.ok(option.icon && option.label, `${owner.value}/${option.value}`);
+    }
+    assert.ok(!values("founder").includes("partner"));
+    assert.ok(!values("nobody").includes("partner"));
+    assert.ok(values("agency").includes("partner"));
+  });
+
+  it("asks the bottleneck again when a new owner rules out the old answer", () => {
+    assert.equal(isAnswerAllowed("bottleneck", "partner", { owner: "founder" }), false);
+    assert.equal(canEnter("outcome", { answers: { ...example, owner: "founder", bottleneck: "partner" } }), false);
+    assert.equal(canEnter("outcome", { answers: { ...example, owner: "agency", bottleneck: "partner" } }), true);
+  });
+
+  it("names the team that isn't delivering in the report", () => {
+    assert.ok(buildReport({ ...example, flows: "most", testing: "30-days", decisions: "data-driven", owner: "agency", bottleneck: "partner" }).told.includes("Your agency isn't delivering."));
   });
 });
 
@@ -214,7 +250,7 @@ describe("klaviyo assessment execution screen", () => {
 
   it("shows who does what, the same for every owner", () => {
     const [essence, you] = DIVISION_OF_WORK.groups;
-    assert.deepEqual(essence.items.map((item) => item.label), ["Account Setup", "Segmentation", "Campaign Planning", "Flow Structure", "Copywriting", "Design", "Scheduling", "A/B Tests", "Reporting"]);
+    assert.deepEqual(essence.items.map((item) => item.label), ["Account Audit", "Segmentation", "Campaign Planning", "Flow Structure", "Copywriting", "Design", "Scheduling", "A/B Tests", "Reporting"]);
     assert.deepEqual(you.items.map((item) => item.label), ["Monthly Call", "Approval", "View Reporting"]);
     assert.equal(executionScreen({ owner: "nobody", bottleneck: "nothing" }).visuals.length, 1);
   });

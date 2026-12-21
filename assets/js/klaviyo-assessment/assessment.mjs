@@ -49,7 +49,9 @@ import {
   normalizeAnswer,
   optionLabel,
   previousScreen,
+  isAnswerAllowed,
   processObservations,
+  questionOptions,
   progressFor,
   revenueOpportunity,
   sessionAgenda,
@@ -97,6 +99,7 @@ const state = {
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
   schedule: { status: 'idle', slots: [], daysLoaded: 0, date: '', iso: '', error: '', submitting: false },
   advanceTimer: 0,
+  revealObserver: null,
   lastIntentAt: 0,
   completedTracked: false,
 };
@@ -296,7 +299,9 @@ function render({ direction = 'forward', focus = true } = {}) {
   screenRoot.dataset.kaDirection = direction;
   // Entrance animation only when arriving on a screen, not on in-place updates.
   screenRoot.dataset.kaAnimate = focus ? 'in' : 'none';
+  state.revealObserver?.disconnect();
   screenRoot.innerHTML = renderScreen(state.screen);
+  mountReveal();
 
   // The screen's main action ([data-ka-footer]) lives in the fixed footer,
   // outside the scrolling content. Submit buttons stay tied to their form
@@ -377,7 +382,7 @@ function renderQuestion(id) {
   const question = QUESTIONS[id];
   const multiple = isMultiple(id);
   const selected = multiple ? normalizeAnswer(id, state.answers[id]) : [state.answers[id]];
-  const options = question.options.map((option) => {
+  const options = questionOptions(id, state.answers).map((option) => {
     const checked = selected.includes(option.value);
     return `
         <label class="ka-option${multiple ? ' ka-option--multi' : ''}${option.secondary ? ' ka-option--secondary' : ''}${checked ? ' is-selected' : ''}"${option.tone ? ` style="--ka-option-tone:${escapeHtml(option.tone)}"` : ''}>
@@ -623,6 +628,8 @@ function runCountUps(root) {
   const duration = 1100;
   const delay = 250;
   for (const element of root.querySelectorAll('[data-ka-count]')) {
+    // A section still waiting to scroll into view counts when it arrives.
+    if (element.closest('.is-pending:not(.is-in)')) continue;
     const target = Number(element.dataset.kaCount);
     const decimals = Number(element.dataset.kaDecimals || 0);
     const { kaPrefix: prefix = '', kaSuffix: suffix = '' } = element.dataset;
@@ -640,6 +647,55 @@ function runCountUps(root) {
     };
     requestAnimationFrame(step);
   }
+}
+
+// ── Scroll reveal (the report) ───────────────────────────────────────────────
+// Like the homepage case studies: each [data-ka-reveal] section fades up as it
+// scrolls into view inside the flow's scroll area, its [data-ka-words] title
+// rises in word by word, and its own animations (bars, steps, count-ups) wait
+// until then. The report headline does the same as soon as it opens. With
+// reduced motion everything is simply shown.
+const WORD_STAGGER_MS = 110;
+
+function splitWords(element) {
+  const words = element.textContent.trim().split(/\s+/);
+  element.setAttribute('aria-label', words.join(' '));
+  element.replaceChildren(...words.flatMap((word, index) => {
+    const span = document.createElement('span');
+    span.className = 'ka-word';
+    span.setAttribute('aria-hidden', 'true');
+    span.style.setProperty('--ka-word-delay', `${index * WORD_STAGGER_MS}ms`);
+    span.textContent = word;
+    return index < words.length - 1 ? [span, document.createTextNode(' ')] : [span];
+  }));
+  element.classList.add('ka-words');
+}
+
+function mountReveal() {
+  const sections = [...screenRoot.querySelectorAll('[data-ka-reveal]')];
+  if (!sections.length || reducedMotion.matches || !('IntersectionObserver' in window)) return;
+
+  const headline = screenRoot.querySelector('.ka-report > [data-ka-heading]');
+  if (headline) {
+    splitWords(headline);
+    requestAnimationFrame(() => headline.classList.add('is-in'));
+  }
+
+  sections.forEach((section) => {
+    section.querySelectorAll('[data-ka-words]').forEach(splitWords);
+    section.classList.add('is-pending');
+  });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      runCountUps(entry.target);
+      observer.unobserve(entry.target);
+    });
+  }, { root: flowBody, threshold: 0.15, rootMargin: '0px 0px -12% 0px' });
+  sections.forEach((section) => observer.observe(section));
+  state.revealObserver = observer;
 }
 
 function renderProof(proof) {
@@ -794,15 +850,15 @@ function renderAgenda(report) {
         </ul>`;
 }
 
-// Everyone can book. "book" is the dark invitation; "soft" the lighter one.
+// Everyone gets the same invitation: the dark gradient panel. The route
+// (book or soft) is still worked out, for analytics only.
 function renderSession(report) {
-  const book = report.route === 'book';
   return `
-      <section class="ka-session ${book ? 'ka-session--book surface-dark' : 'ka-session--soft'}" aria-labelledby="ka-session-title">
+      <section data-ka-reveal class="ka-session ka-session--book surface-dark" aria-labelledby="ka-session-title">
         <p class="ka-session__meta">${renderIcon('clock', 'ka-session__meta-icon')}${escapeHtml(SESSION_COPY.meta)}</p>
-        <h2 class="ka-session__title" id="ka-session-title">${escapeHtml(SESSION_COPY.title)}</h2>
+        <h2 data-ka-words class="ka-session__title" id="ka-session-title">${escapeHtml(SESSION_COPY.title)}</h2>
         ${renderAgenda(report)}
-        <div class="ka-actions">${bookButton(book ? 'primary' : 'secondary')}</div>
+        <div class="ka-actions">${bookButton()}</div>
       </section>`;
 }
 
@@ -813,28 +869,28 @@ function renderReport() {
     <article class="ka-report" data-route="${report.route}">
       <p class="ka-kicker">${escapeHtml(REPORT_COPY.kicker)}</p>
       ${heading(report.headline)}
-      <section class="ka-report__section ka-opportunity" data-kind="${report.opportunity.kind}" aria-labelledby="ka-r-opportunity">
-        <h2 class="ka-report__title" id="ka-r-opportunity">${escapeHtml(REPORT_COPY.opportunityTitle)}</h2>
+      <section data-ka-reveal class="ka-report__section ka-opportunity" data-kind="${report.opportunity.kind}" aria-labelledby="ka-r-opportunity">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-opportunity">${escapeHtml(REPORT_COPY.opportunityTitle)}</h2>
         ${renderOpportunityFigure(report.opportunity)}
       </section>
-      <section class="ka-report__section" aria-labelledby="ka-r-told">
-        <h2 class="ka-report__title" id="ka-r-told">${escapeHtml(REPORT_COPY.toldTitle)}</h2>
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-told">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-told">${escapeHtml(REPORT_COPY.toldTitle)}</h2>
         ${list(report.told)}
         ${report.working.length ? `
         <h3 class="ka-report__subtitle">${escapeHtml(REPORT_COPY.workingTitle)}</h3>
         ${list(report.working, ' is-working')}` : ''}
       </section>
-      <section class="ka-report__section" aria-labelledby="ka-r-priorities">
-        <h2 class="ka-report__title" id="ka-r-priorities">${escapeHtml(REPORT_COPY.prioritiesTitle)}</h2>
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-priorities">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-priorities">${escapeHtml(REPORT_COPY.prioritiesTitle)}</h2>
         ${renderPoints(report.priorities, true)}
       </section>
-      <section class="ka-report__section" aria-labelledby="ka-r-help">
-        <h2 class="ka-report__title" id="ka-r-help">${escapeHtml(REPORT_COPY.helpTitle)}</h2>
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-help">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-help">${escapeHtml(REPORT_COPY.helpTitle)}</h2>
         <p class="ka-report__support"><strong>${escapeHtml(report.support.title)}.</strong> ${escapeHtml(report.support.detail)}</p>
         ${renderProof(report.proof)}
       </section>
-      <section class="ka-report__section" aria-labelledby="ka-r-ninety">
-        <h2 class="ka-report__title" id="ka-r-ninety">${escapeHtml(REPORT_COPY.ninetyTitle)}</h2>
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-ninety">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-ninety">${escapeHtml(REPORT_COPY.ninetyTitle)}</h2>
         ${renderSteps({ items: NINETY_DAYS })}
         <p class="ka-bars__note ka-report__note">${escapeHtml(REPORT_COPY.ninetyNote)}</p>
       </section>
@@ -858,7 +914,7 @@ function renderDetails() {
     <form class="ka-details" id="ka-details-form" novalidate>
       <p class="ka-kicker">${escapeHtml(SESSION_COPY.kicker)}</p>
       ${heading('Where should we send the calendar invitation?')}
-      <p class="ka-body">You'll pick a time next. We use these details to arrange the session. See our <a href="/privacy-policy">privacy policy</a>.</p>
+      <p class="ka-body">You'll pick a time next. We use these details to arrange the session. See our <a href="/booking/privacy">privacy policy</a>.</p>
       <div class="ka-fields">
         ${field('firstName', 'First name', { autocomplete: 'given-name' })}
         ${field('email', 'Work email', { type: 'email', autocomplete: 'email', inputmode: 'email' })}
@@ -975,6 +1031,11 @@ function selectAnswer(questionId, value) {
   if (!isValidAnswer(questionId, value)) return;
   const changed = state.answers[questionId] !== value;
   state.answers[questionId] = value;
+  // A new owner can rule out the bottleneck picked for the old one (Q8's
+  // options follow Q7): clear it so it is asked again.
+  if (questionId === 'owner' && state.answers.bottleneck && !isAnswerAllowed('bottleneck', state.answers.bottleneck, state.answers)) {
+    state.answers.bottleneck = '';
+  }
   persist();
 
   const form = screenRoot.querySelector(`[data-question="${questionId}"]`);
@@ -983,7 +1044,7 @@ function selectAnswer(questionId, value) {
   });
 
   if (changed) {
-    track('assessment_answered', { question: questionId, answer: value, answer_label: optionLabel(questionId, value) });
+    track('assessment_answered', { question: questionId, answer: value, answer_label: optionLabel(questionId, value, state.answers) });
   }
 }
 

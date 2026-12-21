@@ -1455,12 +1455,6 @@ button:disabled > .ka-haptic {
   mix-blend-mode: overlay;
 }
 
-.ka-session--soft {
-  padding: clamp(24px, 4vw, 36px);
-  border-radius: 16px;
-  box-shadow: 0 0 0 1px var(--ka-hairline);
-}
-
 .ka-session--none {
   padding-top: 20px;
   border-top: 1px solid var(--ka-hairline);
@@ -1927,11 +1921,46 @@ button:disabled > .ka-haptic {
 }
 
 .ka-report__title {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   color: var(--foreground);
-  font-size: 1.125rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+/* Scroll reveal (assessment.mjs mountReveal): sections fade up as they enter
+   the flow's scroll area, titles rise in word by word, as on the homepage case
+   studies. A section's own animations are held until it arrives. */
+.is-pending[data-ka-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s var(--ka-ease), transform 0.9s var(--ka-ease);
+}
+
+.is-pending[data-ka-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.is-pending[data-ka-reveal]:not(.is-in) *,
+.is-pending[data-ka-reveal]:not(.is-in) *::before,
+.is-pending[data-ka-reveal]:not(.is-in) *::after {
+  animation-play-state: paused;
+}
+
+.ka-words .ka-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.45em);
+  transition: opacity 1.2s var(--ka-ease), transform 1.2s var(--ka-ease);
+  transition-delay: var(--ka-word-delay, 0ms);
+}
+
+.ka-words.is-in .ka-word,
+.is-in .ka-words .ka-word {
+  opacity: 1;
+  transform: none;
 }
 
 .ka-report__subtitle {
@@ -1988,6 +2017,63 @@ button:disabled > .ka-haptic {
 
 .ka-report .ka-scenario__hero {
   margin-top: 0;
+  text-align: left;
+}
+
+.ka-report .ka-scenario__amount {
+  justify-content: flex-start;
+}
+
+/* In the report the bars run horizontally: label, bar, value on one row.
+   The rows share one grid (display: contents) so both tracks are the same
+   length and the bars compare directly; dense flow keeps each row's three
+   cells together whatever their order in the markup. Width comes from
+   --ka-bar (0 to 1). */
+.ka-report .ka-bars {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-auto-flow: row dense;
+  justify-content: stretch;
+  align-items: center;
+  gap: 14px 16px;
+  width: 100%;
+  margin-top: 28px;
+}
+
+.ka-report .ka-bars__row {
+  display: contents;
+}
+
+.ka-report .ka-bars__label {
+  grid-column: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ka-report .ka-bars__track {
+  grid-column: 2;
+  display: block;
+  width: 100%;
+  height: 14px;
+}
+
+.ka-report .ka-bars__bar {
+  width: calc(var(--ka-bar, 1) * 100%);
+  min-width: 6px;
+  height: 100%;
+  min-height: 0;
+  border-radius: 999px;
+  transform-origin: left center;
+  animation-name: ka-draw;
+}
+
+.ka-report .ka-bars__value {
+  grid-column: 3;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
 }
 
 /* Session panel: length, title, agenda, button. */
