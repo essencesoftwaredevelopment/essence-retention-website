@@ -170,7 +170,7 @@
       <h1>Booking Privacy Policy</h1>
       <p class="meta">Effective 22 December 2026. The booking form at essenceretention.com/booking and the Klaviyo assessment.</p>
       <p class="lede">
-        This policy explains what we collect when you book a call with ESSENCE Retention, why, and the choices you have. It covers the booking form, the Klaviyo assessment, the calendars that follow them, and what we do with your answers before and after the call.
+        This policy explains what we collect when you book a call with ESSENCE Retention, why, and the choices you have. It covers the booking form, the Klaviyo assessment, the calendars that follow them, and what we do with your answers before and after the call, including if you do not book one.
       </p>
       <p class="lede">
         It does not cover the Essence Retention app, which has its own policy at <a href="/essence-ai/privacy">/essence-ai/privacy</a>, or the ESSENCE Notion Connector, which has its own policy at <a href="/privacy-policy">/privacy-policy</a>.
@@ -189,8 +189,10 @@
           <ul class="policy-list">
             <li>We ask for your name, email, website, and phone, and for answers about your business, such as your monthly revenue and the share of it that comes from Klaviyo. The Klaviyo assessment also asks how your Klaviyo account is run today.</li>
             <li>We use these details to book the call, prepare for it, and follow up with you about working together.</li>
-            <li>Your booking is sent to Calendly, which sends your confirmation and calendar invite.</li>
-            <li>We use PostHog to measure how these pages are used, including session recordings. Your answers are sent to PostHog before you pick a time, so we have them even if you do not book.</li>
+            <li>We may email or call you about your assessment results, even if you do not book a call.</li>
+            <li>If we sent you a personal link to the assessment, the page shows your first name and store domain. Anyone you forward the link to will see them too.</li>
+            <li>Your booking is sent to Calendly, which sends your confirmation and calendar invite. A booking from the assessment includes your answers.</li>
+            <li>We use PostHog to measure how these pages are used, including session recordings. Your answers are sent to PostHog as you go, so we have them even if you do not finish or do not book.</li>
             <li>We do not sell your personal information, and we do not share it with data brokers.</li>
           </ul>
         </section>
@@ -208,15 +210,31 @@
           <p>The form asks for a business email address. If you type a work email, the form may suggest your website from its domain. You can change it.</p>
 
           <h3>What you enter in the Klaviyo assessment</h3>
-          <p>The assessment asks about your store and how your Klaviyo account is run today: the share of revenue Klaviyo drives, your monthly store revenue, how you feel about your Klaviyo results, how developed your automated flows are, when you last tested them, how you decide what to improve, who is responsible for it, what is holding results back, what would make the biggest difference in the next 90 days, and how you would like to get there. You pick each answer from a list. We use your answers to show your results and to prepare for the call.</p>
-          <p>To book, the assessment then asks for your first name, work email, store website, and phone number. It does not need access to your Klaviyo account.</p>
+          <p>The assessment asks 10 questions about your store and how your Klaviyo account is run today:</p>
+          <ul class="policy-list">
+            <li>The share of your store revenue that Klaviyo drives. You can answer “I’m not sure”.</li>
+            <li>Your average monthly online store revenue, in US dollars.</li>
+            <li>How you feel about your Klaviyo performance.</li>
+            <li>Which flows are live: welcome, abandoned cart, browse abandonment, post-purchase, and win-back. You can also answer “none” or that you are not sure.</li>
+            <li>The share of people who see your popup and sign up.</li>
+            <li>How often you send email campaigns.</li>
+            <li>Who is responsible for improving your Klaviyo performance.</li>
+            <li>What is stopping you from getting better results.</li>
+            <li>What would make the biggest difference in the next 90 days.</li>
+            <li>How soon you want this fixed.</li>
+          </ul>
+          <p>You set your revenue on a slider and pick the other answers from a list. We use your answers to show your results, to prepare for the call, and to contact you about your results.</p>
+          <p>If you did not open the assessment from a personal link, it then asks for a work email so we can reach you about your results. This is optional. You can choose “Skip for now”.</p>
+          <!-- When report emails go live: say we email you a copy of your report at the work email you give, and add the service that sends those emails to the providers in section 6 (and to section 7 if it processes data outside the EEA). -->
+          <p>To book, the assessment asks for your first name, work email, store website, and phone number. If you opened it from a personal link, it may only need your phone number. It does not need access to your Klaviyo account.</p>
+          <!-- When the assessment answers endpoint is switched on: say answers are saved to our outbound database as visitors tap, add Supabase to the providers in section 6 (and to section 7 if it processes data outside the EEA), add how long Supabase keeps answers to section 8, and add Supabase to the deletion steps in section 10. -->
 
           <h3>Your meeting</h3>
           <p>When you pick a time, we collect the date and time of the call and your timezone. The page suggests a timezone from your browser, and on the booking form from your approximate location too. You can change it.</p>
 
           <h3>Collected automatically</h3>
           <p>When the booking form loads, your browser asks ipinfo.io for the country and timezone that match your IP address. We use the answer to preselect your phone country code and show times in your timezone. We do not store your IP address from this lookup.</p>
-          <p>Both pages use PostHog for product analytics and session recording. PostHog collects which steps you view, the buttons you press, your device and browser type, your approximate location from your IP address, and a recording of how you move through the page. In the assessment, each answer is sent to PostHog as you pick it. When you finish the booking form’s questions, or submit your details in the assessment, we send your answers to PostHog and link them to your email address so we can see who completed it.</p>
+          <p>Both pages use PostHog for product analytics and session recording. PostHog collects which steps you view, the buttons you press, your device and browser type, your approximate location from your IP address, and a recording of how you move through the page. In the assessment, each answer is sent to PostHog as you tap it, so we have your answers even if you do not finish the assessment or do not book a call. When you finish the booking form’s questions, or submit your details in the assessment, we send your answers to PostHog and link them to your email address so we can see who completed it.</p>
 
           <h3>Stored in your browser</h3>
           <p>While you fill in the form, your answers and timezone are kept in your browser’s session storage, so a refresh does not lose them. Session storage is cleared when you close the tab.</p>
@@ -224,6 +242,11 @@
 
           <h3>Links that fill in the form</h3>
           <p>If you open the booking form from a link we sent you, the link may already contain some of your details, such as your name or email, so you do not have to type them again.</p>
+
+          <h3>Personal links to the assessment</h3>
+          <p>We send some people a personal link to the assessment. It contains a code that identifies you as a contact we already hold. We have your name, email, and website from our outbound prospecting.</p>
+          <p>When you open the link, the page recognizes you and shows your first name and store domain. The page never receives your email address. Your booking may then only need your phone number.</p>
+          <p>Anyone you forward the link to will see your first name and store domain. If the page shows someone else’s details, click “Not you?” to use your own.</p>
 
           <h3>What we do not collect</h3>
           <ul class="policy-list">
@@ -240,6 +263,8 @@
             <li>To prepare for the call: looking at your website and your answers so we know whether and how we can help.</li>
             <li>To follow up after the call about working together.</li>
             <li>To show your Klaviyo assessment results.</li>
+            <li>To email or call you about your assessment results, including if you do not book a call.</li>
+            <li>To recognize you when you open a personal link we sent you.</li>
             <li>To understand how people use these pages and fix the steps where they get stuck.</li>
             <li>To keep these pages secure and prevent spam or misuse.</li>
             <li>To respond to questions and privacy requests.</li>
@@ -252,7 +277,7 @@
           <p>Where the GDPR applies, we rely on:</p>
           <ul class="policy-list">
             <li>Steps taken at your request before entering into a contract (Article 6(1)(b)): booking the call you asked for and preparing for it.</li>
-            <li>Legitimate interests (Article 6(1)(f)): following up about working together, measuring and improving these pages, and keeping them secure. You can object to this at any time, as described in section 9.</li>
+            <li>Legitimate interests (Article 6(1)(f)): following up about working together, contacting you about your assessment results, recognizing you from a personal link we sent you, measuring and improving these pages, and keeping them secure. You can object to this at any time, as described in section 9.</li>
             <li>Legal obligation (Article 6(1)(c)): where we have to keep or disclose information to comply with the law.</li>
           </ul>
         </section>
@@ -261,15 +286,15 @@
           <h2>6. Who we share it with</h2>
           <p>We share information with service providers only as needed to run these pages and the call:</p>
           <ul class="policy-list">
-            <li>Calendly, which holds our calendar. It receives your name, email, timezone, the meeting time, and your form answers, and it sends your confirmation and calendar invite. Calendly also processes this under its own privacy policy.</li>
+            <li>Calendly, which holds our calendar. It receives your name, email, timezone, the meeting time, and your form answers, and it sends your confirmation and calendar invite. A booking from the assessment includes all 10 answers and your monthly revenue, so whoever takes the call can see them. Calendly also processes this under its own privacy policy.</li>
             <li>The booking service that checks our open times and passes your booking to Calendly.</li>
-            <li>PostHog, for analytics and session recording. We use PostHog’s EU hosting.</li>
+            <li>PostHog, for analytics and session recording. It receives your assessment answers as you tap them. We use PostHog’s EU hosting.</li>
             <li>ipinfo.io, which receives your IP address to suggest your country and timezone on the booking form.</li>
             <li>Vercel, which hosts this website.</li>
             <li>Google Fonts, flagcdn.com, and jsDelivr, which serve fonts, flag images, and a script the pages load. They receive your IP address as part of each request.</li>
             <li>YouTube. After you book through the booking form, the page can show founder videos hosted on YouTube. When they load, YouTube receives your IP address and may set cookies under its own policy.</li>
           </ul>
-          <p>Inside ESSENCE, your details are seen by the people who prepare for and take the call.</p>
+          <p>Inside ESSENCE, your details are seen by the people who prepare for and take the call, and by the people who contact you about your results.</p>
           <p>We may also disclose information if the law requires it, or to protect ESSENCE, our clients, or other people from harm or fraud.</p>
         </section>
 
@@ -282,10 +307,10 @@
         <section class="policy-section">
           <h2>8. How long we keep it</h2>
           <ul class="policy-list">
-            <li>Booking details are kept while we are talking with you about working together, and after that for as long as we need them to follow up or meet a legal duty.</li>
+            <li>Booking and assessment details are kept while we are talking with you about working together, and after that for as long as we need them to follow up or meet a legal duty. This includes assessment answers and work emails from people who do not book a call.</li>
             <li>If you become a client, your details become part of our client records.</li>
             <li>Calendly keeps the booking in our calendar account until we delete it.</li>
-            <li>PostHog keeps analytics events and session recordings for the retention period set in our PostHog account, after which they are deleted.</li>
+            <li>PostHog keeps analytics events and session recordings for the retention period set in our PostHog account, after which they are deleted. This includes assessment answers from people who do not finish or do not book.</li>
             <li>Answers in your browser’s session storage are cleared when you close the tab.</li>
           </ul>
         </section>
@@ -308,7 +333,7 @@
         <section class="policy-section" id="deletion">
           <h2>10. Cancelling and deleting your details</h2>
           <p>To cancel or move the call, use the links in your Calendly confirmation email. Cancelling the call does not by itself delete your details.</p>
-          <p>To have your details deleted, email <a href="mailto:jacques@essenceretention.com">jacques@essenceretention.com</a> with the subject “Booking data deletion”. Include your name and the email address you booked with. We will delete your booking details from our records, Calendly, and PostHog, except where we have to keep something for a legal reason, and confirm when it is done.</p>
+          <p>To have your details deleted, email <a href="mailto:jacques@essenceretention.com">jacques@essenceretention.com</a> with the subject “Booking data deletion”. Include your name and the email address you booked or took the assessment with. We will delete your booking and assessment details from our records, Calendly, and PostHog, except where we have to keep something for a legal reason, and confirm when it is done.</p>
         </section>
 
         <section class="policy-section">

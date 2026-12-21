@@ -5,9 +5,14 @@
 //   flow:    one screen at a time, with progress, back and exit.
 //
 // Copy and rules come from content.mjs. Calendly calls go through
-// booking-api.mjs. Answers persist in sessionStorage, so going back, exiting
-// or reloading keeps them. Each screen gets a URL hash and a history entry,
-// so the browser back button moves through the flow too.
+// booking-api.mjs; the lead lookup and the answers endpoint through
+// leads-api.mjs. Answers persist in sessionStorage, so going back, exiting or
+// reloading keeps them. Each screen gets a URL hash and a history entry, so
+// the browser back button moves through the flow too.
+//
+// The report has the booking built in: open times load inside it, and picking
+// a date or time updates only the booking section (updateBooking), so the
+// report's scroll animations never replay.
 //
 // Styling hooks: body[data-ka-mode], body[data-ka-screen],
 // #ka-screen[data-ka-direction="forward|back"], .is-selected on options and
@@ -16,21 +21,24 @@
 import posthog from 'posthog-js';
 import {
   ASSESSMENT_SCREEN_COUNT,
+  ASSESSMENT_VERSION,
   AT_BENCHMARK_LEAD,
   BOOKED_COPY,
   BENCHMARK_SHARE,
-  NINETY_DAYS,
+  EMAIL_COPY,
+  MISSING_COPY,
   OPPORTUNITY_COPY,
   PERCEPTION_LEAD,
-  PROCESS_COPY,
   QUESTIONS,
   QUESTION_IDS,
   REPORT_COPY,
-  REVENUE_DEFAULT,
+  REVENUE_START,
   REVENUE_STEPS,
   SCREEN_IDS,
   SESSION_COPY,
   SHARE_HELP,
+  answerSummary,
+  bookingRoute,
   buildReport,
   calendarFileUrl,
   canEnter,
@@ -42,19 +50,25 @@ import {
   formatUsd,
   furthestScreen,
   googleCalendarUrl,
+  isAnswerAllowed,
+  isEstablished,
   isMultiple,
   isSlider,
   isValidAnswer,
+  leadLine,
+  missingObservations,
   nextScreen,
   normalizeAnswer,
   optionLabel,
   previousScreen,
-  isAnswerAllowed,
-  processObservations,
-  questionOptions,
   progressFor,
+  questionOptions,
+  revenueAmount,
   revenueOpportunity,
   sessionAgenda,
+  stepNumber,
+  toggleMultiple,
+  unknownShareLine,
 } from './content.mjs';
 import {
   MAX_DAYS_AHEAD,
@@ -63,6 +77,13 @@ import {
   fetchAvailability,
   isTestBooking,
 } from './booking-api.mjs';
+import {
+  answersPayload,
+  isLeadCode,
+  leadCodeFromSearch,
+  lookupLead,
+  sendAnswers,
+} from './leads-api.mjs';
 import { renderIcon } from './icons.mjs';
 
 // posthog-init.mjs awaits its recorder before calling posthog.init. Importing
@@ -70,8 +91,10 @@ import { renderIcon } from './icons.mjs';
 // holding up the flow. It is the same module instance the page already loads.
 const analyticsReady = import('../posthog-init.mjs').catch(() => null);
 
-const STORAGE_KEY = 'essence-klaviyo-assessment';
-const ASSESSMENT_VERSION = 'v3';
+// Storage is keyed by version: answers saved by an older version of the
+// questions are dropped.
+const STORAGE_PREFIX = 'essence-klaviyo-assessment';
+const STORAGE_KEY = `${STORAGE_PREFIX}-${ASSESSMENT_VERSION}`;
 const ADVANCE_DELAY_MS = 280;
 const INTENT_WINDOW_MS = 800;
 const DAYS_PER_FETCH = 14;
@@ -89,15 +112,24 @@ const progress = document.getElementById('ka-progress');
 const stepCount = document.getElementById('ka-step-count');
 const startButtons = Array.from(document.querySelectorAll('[data-ka-start]'));
 
+const emptyLead = () => ({ code: null, status: 'none', firstName: '', domain: '' });
+
 const state = {
   mode: 'landing',
   screen: SCREEN_IDS[0],
   answers: Object.fromEntries(QUESTION_IDS.map((id) => [id, ''])),
+  // The work email from the email screen, if they gave one.
+  email: '',
   contact: { firstName: '', email: '', website: '', phone: '' },
-  contactComplete: false,
+  // A lead link. status: none, pending (looking up), found (phone-only
+  // booking) or rejected (the booking endpoint refused the code: ask for
+  // details).
+  lead: emptyLead(),
+  sessionId: '',
   booked: null,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
   schedule: { status: 'idle', slots: [], daysLoaded: 0, date: '', iso: '', error: '', submitting: false },
+  bookingStarted: false,
   advanceTimer: 0,
   revealObserver: null,
   lastIntentAt: 0,
@@ -116,7 +148,7 @@ function escapeHtml(value) {
 }
 
 function track(event, properties = {}) {
-  const payload = { assessment_version: ASSESSMENT_VERSION, ...properties };
+  const payload = { assessment_version: ASSESSMENT_VERSION, has_lead: state.lead.status === 'found', ...properties };
   analyticsReady.then(() => {
     try {
       posthog.capture(event, payload);
@@ -126,8 +158,55 @@ function track(event, properties = {}) {
   });
 }
 
+function identify(email, traits = {}) {
+  analyticsReady.then(() => {
+    try {
+      posthog.identify(email, { email, ...traits });
+    } catch {
+      // Ignore analytics failures.
+    }
+  });
+}
+
+function knownLead() {
+  return state.lead.status === 'found';
+}
+
 function context() {
-  return { answers: state.answers, contactComplete: state.contactComplete, booked: Boolean(state.booked) };
+  return { answers: state.answers, knownLead: knownLead(), booked: Boolean(state.booked) };
+}
+
+// Only the answers given so far, in their stored form.
+function givenAnswers() {
+  return Object.fromEntries(QUESTION_IDS
+    .filter((id) => isValidAnswer(id, state.answers[id]))
+    .map((id) => [id, normalizeAnswer(id, state.answers[id])]));
+}
+
+function newSessionId() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+// The one place progress is recorded: PostHog as assessment_<event>, and the
+// answers endpoint (once it is switched on in leads-api.mjs) with every answer
+// so far. event: started, answered, completed, email_added, booking_started
+// or booked.
+function record(event, properties = {}) {
+  if (!state.sessionId) {
+    state.sessionId = newSessionId();
+    persist();
+  }
+  track(`assessment_${event}`, properties);
+  sendAnswers(answersPayload({
+    sessionId: state.sessionId,
+    lead: state.lead.code,
+    version: ASSESSMENT_VERSION,
+    event,
+    screen: state.mode === 'flow' ? state.screen : 'landing',
+    answers: givenAnswers(),
+    email: knownLead() ? null : (state.email || state.contact.email || null),
+  }));
 }
 
 function persist() {
@@ -135,8 +214,10 @@ function persist() {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
       screen: state.screen,
       answers: state.answers,
+      email: state.email,
       contact: state.contact,
-      contactComplete: state.contactComplete,
+      lead: state.lead,
+      sessionId: state.sessionId,
       booked: state.booked,
     }));
   } catch {
@@ -150,7 +231,19 @@ function hashScreen() {
   return SCREEN_IDS.includes(id) ? id : null;
 }
 
+function dropOldVersions() {
+  try {
+    for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+      const key = sessionStorage.key(index);
+      if (key && key.startsWith(STORAGE_PREFIX) && key !== STORAGE_KEY) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+
 function restore() {
+  dropOldVersions();
   // Test mode (?test=true) starts fresh when the page loads without a screen
   // in the hash: drop stored answers, contact details and any test booking.
   // A refresh on a screen (#flows) keeps everything, as outside test mode.
@@ -170,12 +263,71 @@ function restore() {
     Object.keys(state.contact).forEach((field) => {
       if (typeof stored.contact?.[field] === 'string') state.contact[field] = stored.contact[field];
     });
-    state.contactComplete = Boolean(stored.contactComplete);
+    if (typeof stored.email === 'string') state.email = stored.email;
+    if (stored.lead && isLeadCode(stored.lead.code)) {
+      state.lead = {
+        code: stored.lead.code,
+        status: ['found', 'rejected', 'none'].includes(stored.lead.status) ? stored.lead.status : 'none',
+        firstName: String(stored.lead.firstName || ''),
+        domain: String(stored.lead.domain || ''),
+      };
+    }
+    if (typeof stored.sessionId === 'string' && stored.sessionId) state.sessionId = stored.sessionId;
     state.booked = stored.booked && stored.booked.iso ? stored.booked : null;
     if (typeof stored.screen === 'string') state.screen = stored.screen;
   } catch {
     // Ignore unreadable storage.
   }
+}
+
+// ── Lead links ───────────────────────────────────────────────────────────────
+// /klaviyo-assessment?lead=<code>. The code stays in the URL and in storage,
+// so it survives refresh, back and exit. The lookup runs in the background
+// and never blocks the quiz: until it answers, and whenever it fails, the
+// visitor is treated as having no lead.
+
+function setLeadInUrl(code) {
+  const url = new URL(window.location.href);
+  if (code) url.searchParams.set('lead', code);
+  else url.searchParams.delete('lead');
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
+async function startLeadLookup() {
+  const fromUrl = leadCodeFromSearch(window.location.search);
+  if (fromUrl && fromUrl !== state.lead.code) state.lead = { ...emptyLead(), code: fromUrl };
+  if (!state.lead.code) return;
+  if (!fromUrl) setLeadInUrl(state.lead.code);
+  // Already known from this session, or already refused by the booking.
+  if (state.lead.status === 'found' || state.lead.status === 'rejected') return;
+
+  const code = state.lead.code;
+  state.lead.status = 'pending';
+  const found = await lookupLead(code);
+  if (state.lead.code !== code) return;
+  state.lead = found ? { code, status: 'found', ...found } : { ...emptyLead(), code };
+  persist();
+  track('assessment_lead_lookup', { found: Boolean(found) });
+  if (state.mode === 'flow' && state.screen === 'report') {
+    updateBookingFields();
+    updateFooterCta();
+  }
+}
+
+// "Not you?" on a forwarded link: forget the lead and ask for their details.
+function clearLead() {
+  track('assessment_lead_cleared');
+  state.lead = emptyLead();
+  setLeadInUrl(null);
+  persist();
+  updateBookingFields();
+  updateFooterCta();
+  screenRoot.querySelector('#ka-firstName')?.focus();
+}
+
+// Phone-only booking: the lookup worked and the booking hasn't refused it.
+function leadBooking() {
+  return state.lead.status === 'found';
 }
 
 function hasProgress() {
@@ -187,9 +339,9 @@ function resumeScreen() {
   return canEnter(state.screen, context()) ? state.screen : furthestScreen(context());
 }
 
-function formatDay(date) {
+function formatShortDay(date) {
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: state.timezone, weekday: 'long', month: 'long', day: 'numeric',
+    timeZone: state.timezone, weekday: 'short', month: 'short', day: 'numeric',
   }).format(date);
 }
 
@@ -244,13 +396,13 @@ function showLanding({ push = true } = {}) {
 }
 
 function advance() {
-  const next = nextScreen(state.screen);
+  const next = nextScreen(state.screen, context());
   if (next) show(next);
 }
 
 function goBack() {
   if (state.screen === 'booked') return;
-  const previous = previousScreen(state.screen) || 'landing';
+  const previous = previousScreen(state.screen, context()) || 'landing';
   track('assessment_back', { from_step: state.screen, to_step: previous });
 
   // If the last history entry is the previous screen, use it, so the browser
@@ -291,8 +443,7 @@ function render({ direction = 'forward', focus = true } = {}) {
   const value = progressFor(state.screen);
   progress.style.setProperty('--ka-progress', String(value));
   progress.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-  const position = SCREEN_IDS.indexOf(state.screen) + 1;
-  const index = position <= ASSESSMENT_SCREEN_COUNT ? position : 0;
+  const index = stepNumber(state.screen);
   stepCount.textContent = index ? `${index} / ${ASSESSMENT_SCREEN_COUNT}` : '';
   backButton.hidden = state.screen === 'booked';
 
@@ -318,16 +469,11 @@ function render({ direction = 'forward', focus = true } = {}) {
     track('assessment_step_viewed', { step: state.screen, step_index: index || null });
     if (state.screen === 'report' && !state.completedTracked) {
       state.completedTracked = true;
-      track('assessment_completed', { ...answerProperties(), route: buildReport(state.answers)?.route });
+      record('completed', { ...answerProperties(), route: bookingRoute(state.answers) });
     }
   }
 
-  if (state.screen === 'schedule') ensureAvailability();
-}
-
-// Re-render the current screen in place: no scroll, focus or step event.
-function refresh() {
-  render({ focus: false, direction: screenRoot.dataset.kaDirection || 'forward' });
+  if (state.screen === 'report') ensureAvailability();
 }
 
 function syncStartButtons() {
@@ -339,7 +485,7 @@ function syncStartButtons() {
 }
 
 function answerProperties() {
-  return Object.fromEntries(QUESTION_IDS.map((id) => [id, state.answers[id]]));
+  return { ...givenAnswers(), revenue_established: isEstablished(state.answers) };
 }
 
 function heading(text, level = 1, { strong, underline } = {}) {
@@ -358,16 +504,14 @@ function renderScreen(id) {
   switch (id) {
     case 'opportunity':
       return renderOpportunityScreen();
-    case 'process':
-      return renderProcess();
+    case 'missing':
+      return renderMissing();
     case 'execution':
       return renderExecution();
+    case 'email':
+      return renderEmail();
     case 'report':
       return renderReport();
-    case 'details':
-      return renderDetails();
-    case 'schedule':
-      return renderSchedule();
     case 'booked':
       return renderBooked();
     default:
@@ -408,8 +552,8 @@ function renderQuestion(id) {
     </form>`;
 }
 
-// "I'm not sure" on Q1: a disclosure under the answers with a screenshot of
-// where Klaviyo shows the share. It is not an answer itself.
+// Q1's help, under the answers: a screen recording of where Klaviyo shows
+// the share. It is not an answer itself ("I'm not sure" is).
 function renderShareHelp() {
   // Loads and plays only once opened (toggleShareHelp); never plays with
   // reduced motion, which shows the poster frame instead.
@@ -432,35 +576,34 @@ function renderShareHelp() {
           </div>`;
 }
 
-// Revenue: a slider over REVENUE_STEPS. The thumb moves freely (step="any")
-// for a smooth drag and the amount snaps to the nearest stop; arrow keys move
-// one stop at a time. Continue takes the amount shown, so the default counts
-// if left alone.
-function sliderIndex(amount) {
-  const index = REVENUE_STEPS.indexOf(amount);
-  return index >= 0 ? index : REVENUE_STEPS.indexOf(REVENUE_DEFAULT);
-}
+// Revenue: a slider over REVENUE_STEPS. It starts with no amount: the thumb
+// rests at REVENUE_START, the readout asks them to move it, and Continue
+// stays disabled until they do. The thumb then moves freely (step="any") for
+// a smooth drag and the amount snaps to the nearest stop; arrow keys move one
+// stop at a time.
+const SLIDER_PROMPT = 'Move the slider';
 
 function renderSliderQuestion(id) {
   const question = QUESTIONS[id];
   const answer = state.answers[id];
-  const amount = typeof answer === 'number' ? answer : REVENUE_DEFAULT;
-  const index = sliderIndex(amount);
+  const set = typeof answer === 'number' && REVENUE_STEPS.includes(answer);
+  const index = REVENUE_STEPS.indexOf(set ? answer : REVENUE_START);
   const last = REVENUE_STEPS.length - 1;
+  const text = set ? formatRevenue(answer) : SLIDER_PROMPT;
   return `
     <form class="ka-question ka-question--slider" id="ka-question-form" data-question="${id}" data-slider novalidate>
       <fieldset class="ka-question__fieldset">
         <legend class="ka-question__legend">${heading(question.title)}</legend>
         ${question.help ? `<p class="ka-question__help">${escapeHtml(question.help)}</p>` : ''}
-        <div class="ka-slider" style="--ka-fill:${(index / last).toFixed(4)}">
-          <p class="ka-slider__readout" aria-hidden="true"><output class="ka-slider__value" data-ka-slider-value>${escapeHtml(formatRevenue(REVENUE_STEPS[index]))}</output><span class="ka-slider__per">a month</span></p>
+        <div class="ka-slider${set ? '' : ' is-unset'}" style="--ka-fill:${set ? (index / last).toFixed(4) : 0}">
+          <p class="ka-slider__readout" aria-hidden="true"><output class="ka-slider__value" data-ka-slider-value>${escapeHtml(text)}</output><span class="ka-slider__per">${set ? 'a month' : ''}</span></p>
           <input class="ka-slider__input" type="range" min="0" max="${last}" step="any" value="${index}"
-            aria-label="Average monthly online store revenue" aria-valuetext="${escapeHtml(`${formatRevenue(REVENUE_STEPS[index])} a month`)}" data-ka-slider="${id}" />
+            aria-label="Average monthly online store revenue" aria-valuetext="${escapeHtml(set ? `${text} a month` : 'No amount selected')}" data-ka-slider="${id}" />
           <div class="ka-slider__scale" aria-hidden="true"><span>${escapeHtml(formatRevenue(REVENUE_STEPS[0]))}</span><span>${escapeHtml(formatRevenue(REVENUE_STEPS[last]))}</span></div>
         </div>
       </fieldset>
       <div class="ka-actions" data-ka-footer>
-        <button class="button button--primary button--lg ka-button" type="submit" form="ka-question-form">Continue <span aria-hidden="true">→</span></button>
+        <button class="button button--primary button--lg ka-button" type="submit" form="ka-question-form"${set ? '' : ' disabled'}>Continue <span aria-hidden="true">→</span></button>
       </div>
     </form>`;
 }
@@ -474,11 +617,16 @@ function updateSlider(input, position, { snap = false } = {}) {
   const amount = REVENUE_STEPS[index];
   if (snap) input.value = String(index);
   const slider = input.closest('.ka-slider');
+  slider.classList.remove('is-unset');
   slider.style.setProperty('--ka-fill', ((snap ? index : clamped) / last).toFixed(4));
   const text = formatRevenue(amount);
   const output = slider.querySelector('[data-ka-slider-value]');
   if (output.textContent !== text) output.textContent = text;
+  const per = slider.querySelector('.ka-slider__per');
+  if (per && !per.textContent) per.textContent = 'a month';
   input.setAttribute('aria-valuetext', `${text} a month`);
+  const submit = footer.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = false;
 
   const questionId = input.dataset.kaSlider;
   if (state.answers[questionId] !== amount) {
@@ -490,20 +638,21 @@ function updateSlider(input, position, { snap = false } = {}) {
 function trackSlider(input) {
   const questionId = input.dataset.kaSlider;
   const amount = state.answers[questionId];
-  if (input.dataset.kaTracked === String(amount)) return;
+  if (typeof amount !== 'number' || input.dataset.kaTracked === String(amount)) return;
   input.dataset.kaTracked = String(amount);
-  track('assessment_answered', { question: questionId, answer: amount, answer_label: optionLabel(questionId, amount) });
+  record('answered', { question: questionId, answer: amount, answer_label: optionLabel(questionId, amount) });
 }
 
-function renderPoints(points, ordered = false) {
-  const tag = ordered ? 'ol' : 'ul';
-  return `<${tag} class="ka-points">${points.map((point, index) => `
+// Numbered points. start: the number of the first one (2 for "the other two
+// fixes" after the first).
+function renderPoints(points, { start = 1 } = {}) {
+  return `<ol class="ka-points" start="${start}">${points.map((point, index) => `
         <li class="ka-point">
-          <span class="ka-point__index" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+          <span class="ka-point__index" aria-hidden="true">${String(index + start).padStart(2, '0')}</span>
           <strong class="ka-point__title">${escapeHtml(point.title)}</strong>
           <span class="ka-point__detail">${escapeHtml(point.detail)}</span>
         </li>`).join('')}
-      </${tag}>`;
+      </ol>`;
 }
 
 // ── Value screen visuals ─────────────────────────────────────────────────────
@@ -771,6 +920,14 @@ function renderOpportunityFigure(opportunity) {
       <p class="ka-scenario__annual"><span><strong>${escapeHtml(yearly.startsWith('$') ? `+${yearly}` : yearly)}</strong> a year</span></p>`;
   }
 
+  // "I'm not sure" on Q1: what 35% of their revenue would be.
+  if (opportunity.kind === 'unknown-share') {
+    return `
+      <div class="ka-visual ka-scenario__hero">
+        <p class="ka-scenario__amount">${countUp(Math.round(opportunity.potential), { prefix: '$', compact: true })}</p>
+        <p class="ka-scenario__per">${escapeHtml(unknownShareLine(opportunity))}</p>
+      </div>`;
+  }
 
   if (opportunity.kind === 'at-benchmark') {
     return `
@@ -800,12 +957,12 @@ function renderOpportunityScreen() {
     </article>`;
 }
 
-// ── Screen 8: the current process ────────────────────────────────────────────
+// ── Screen 8: what they told us, and what's missing ──────────────────────────
 
 const STATUS_ICONS = { strength: 'circle-check', investigate: 'circle-help', gap: 'circle-alert' };
 
-function renderProcess() {
-  const { title, observations } = processObservations(state.answers);
+function renderMissing() {
+  const { title, observations } = missingObservations(state.answers);
   return `
     <article class="ka-insight ka-process">
       ${heading(title)}
@@ -815,10 +972,10 @@ function renderProcess() {
           <div class="ka-observation__top">
             ${iconNode(item, 'ka-observation__icon')}
             <span class="ka-observation__area">${escapeHtml(item.title)}</span>
-            <span class="ka-observation__status">${renderIcon(STATUS_ICONS[item.status], 'ka-observation__status-icon')}${escapeHtml(PROCESS_COPY.statusLabels[item.status])}</span>
+            <span class="ka-observation__status">${renderIcon(STATUS_ICONS[item.status], 'ka-observation__status-icon')}${escapeHtml(MISSING_COPY.statusLabels[item.status])}</span>
           </div>
           <p class="ka-observation__said">${escapeHtml(item.said)}</p>
-          <p class="ka-observation__next">${escapeHtml(item.next)}</p>
+          ${item.detail ? `<p class="ka-observation__next">${escapeHtml(item.detail)}</p>` : ''}
         </li>`).join('')}
       </ul>
       ${continueButton()}
@@ -838,11 +995,54 @@ function renderExecution() {
     </article>`;
 }
 
-// ── Screen 14: the report ────────────────────────────────────────────────────
+// ── The email screen (no lead link) ──────────────────────────────────────────
+// Optional: "Skip for now" opens the report too. It promises no emailed copy.
 
-function bookButton(variant = 'primary') {
-  return `<button class="button button--${variant} button--lg ka-button" type="button" data-action="book">${escapeHtml(SESSION_COPY.cta)} <span aria-hidden="true">→</span></button>`;
+function renderEmail() {
+  const value = state.email || state.contact.email;
+  return `
+    <form class="ka-details ka-email" id="ka-email-form" novalidate>
+      ${heading(EMAIL_COPY.title)}
+      <p class="ka-body">${escapeHtml(EMAIL_COPY.body)}</p>
+      <div class="ka-fields ka-fields--single">
+        <div class="ka-field" data-field="email">
+          <label class="ka-field__label" for="ka-capture-email">${escapeHtml(EMAIL_COPY.label)}</label>
+          <input class="ka-field__input" id="ka-capture-email" name="email" type="email" autocomplete="email" inputmode="email" value="${escapeHtml(value)}" />
+          <p class="ka-field__error" data-error-for="email" role="alert"></p>
+        </div>
+      </div>
+      <p class="ka-field__help ka-email__note">${escapeHtml(EMAIL_COPY.note)} <a href="/booking/privacy">Privacy policy</a>.</p>
+      <div class="ka-actions ka-actions--stack" data-ka-footer>
+        <button class="button button--primary button--lg ka-button" type="submit" form="ka-email-form">${escapeHtml(EMAIL_COPY.submit)} <span aria-hidden="true">→</span></button>
+        <button class="button button--link ka-skip" type="button" data-action="skip-email">${escapeHtml(EMAIL_COPY.skip)}</button>
+      </div>
+    </form>`;
 }
+
+function submitEmail(form) {
+  const input = form.querySelector('[name="email"]');
+  const email = input.value.trim();
+  const error = form.querySelector('[data-error-for="email"]');
+  const valid = EMAIL_PATTERN.test(email);
+  if (error) error.textContent = valid ? '' : `Enter a valid email, or tap “${EMAIL_COPY.skip}”.`;
+  form.querySelector('[data-field="email"]')?.classList.toggle('is-invalid', !valid);
+  if (!valid) {
+    input.focus();
+    return;
+  }
+  state.email = email;
+  if (!state.contact.email) state.contact.email = email;
+  persist();
+  identify(email);
+  record('email_added');
+  show('report');
+}
+
+// ── The report, with booking built in ────────────────────────────────────────
+// Order: the dollar gap, the first fix, booking (open times right here), what
+// they told us, the other two fixes, proof, and what they'll leave the call
+// with. The sticky footer button scrolls to the open times, and books once a
+// time is picked.
 
 function renderAgenda(report) {
   return `<ul class="ka-agenda">${sessionAgenda(report).map((item) => `
@@ -850,16 +1050,119 @@ function renderAgenda(report) {
         </ul>`;
 }
 
-// Everyone gets the same invitation: the dark gradient panel. The route
-// (book or soft) is still worked out, for analytics only.
-function renderSession(report) {
+function slotsByDay() {
+  const days = new Map();
+  state.schedule.slots.forEach((slot) => {
+    const key = dayKey(slot.start);
+    if (!days.has(key)) days.set(key, []);
+    days.get(key).push(slot);
+  });
+  return days;
+}
+
+function selectedSlot() {
+  return state.schedule.slots.find((slot) => slot.iso === state.schedule.iso) || null;
+}
+
+// The open times: dates, then the times on the chosen date.
+function renderSlots() {
+  const { status } = state.schedule;
+  const days = slotsByDay();
+  if (state.schedule.date && !days.has(state.schedule.date)) state.schedule.date = '';
+  if (!state.schedule.date && days.size) state.schedule.date = days.keys().next().value;
+
+  if ((status === 'loading' || status === 'idle') && !days.size) {
+    return '<p class="ka-status" role="status">Loading available times…</p>';
+  }
+  if (status === 'error' && !days.size) {
+    return `
+      <p class="ka-status" role="alert">We could not load the calendar.</p>
+      <div class="ka-actions"><button class="button button--secondary" type="button" data-action="retry-times">Try again</button></div>`;
+  }
+  if (!days.size) {
+    return `<p class="ka-status">There are no open times in the next few weeks. Email <a href="mailto:${SESSION_COPY.email}">${SESSION_COPY.email}</a> and we'll find one.</p>`;
+  }
+
+  const dayButtons = Array.from(days.entries()).map(([key, slots]) => `
+          <li><button class="ka-day${key === state.schedule.date ? ' is-selected' : ''}" type="button" data-action="select-date" data-date="${key}" aria-pressed="${key === state.schedule.date}">${escapeHtml(formatShortDay(slots[0].start))}</button></li>`).join('');
+  const timeButtons = (days.get(state.schedule.date) || []).map((slot) => `
+          <li><button class="ka-time${slot.iso === state.schedule.iso ? ' is-selected' : ''}" type="button" data-action="select-time" data-iso="${escapeHtml(slot.iso)}" aria-pressed="${slot.iso === state.schedule.iso}">${escapeHtml(formatTime(slot.start))}</button></li>`).join('');
+  const more = state.schedule.daysLoaded < MAX_DAYS_AHEAD
+    ? `<button class="button button--link ka-more" type="button" data-action="more-dates"${status === 'loading' ? ' disabled' : ''}>${status === 'loading' ? 'Loading…' : 'Show later dates'}</button>`
+    : '';
   return `
-      <section data-ka-reveal class="ka-session ka-session--book surface-dark" aria-labelledby="ka-session-title">
+      <div class="ka-scheduler">
+        <section class="ka-scheduler__days" aria-labelledby="ka-days-title">
+          <h3 class="ka-scheduler__title" id="ka-days-title">Date</h3>
+          <ul class="ka-scheduler__list">${dayButtons}
+          </ul>
+          ${more}
+        </section>
+        <section class="ka-scheduler__times" aria-labelledby="ka-times-title">
+          <h3 class="ka-scheduler__title" id="ka-times-title">Time</h3>
+          <ul class="ka-scheduler__list">${timeButtons}
+          </ul>
+        </section>
+      </div>`;
+}
+
+function field(name, label, { type = 'text', autocomplete = '', inputmode = '', help = '' } = {}) {
+  return `
+        <div class="ka-field" data-field="${name}">
+          <label class="ka-field__label" for="ka-${name}">${escapeHtml(label)}</label>
+          <input class="ka-field__input" id="ka-${name}" name="${name}" type="${type}"${autocomplete ? ` autocomplete="${autocomplete}"` : ''}${inputmode ? ` inputmode="${inputmode}"` : ''} value="${escapeHtml(state.contact[name])}" data-ka-contact required />
+          ${help ? `<p class="ka-field__help">${help}</p>` : ''}
+          <p class="ka-field__error" data-error-for="${name}" role="alert"></p>
+        </div>`;
+}
+
+const PHONE_HELP = 'Include your country code, for example +1. See our <a href="/booking/privacy">privacy policy</a>.';
+
+// Known lead: phone only, with their name and domain and "Not you?".
+// Everyone else: name, email, store website and phone.
+function renderBookingFields() {
+  if (leadBooking()) {
+    return `
+      <p class="ka-booking__lead">${escapeHtml(leadLine(state.lead))} <button class="button button--link ka-not-you" type="button" data-action="not-you">${escapeHtml(SESSION_COPY.leadNotYou)}</button></p>
+      <div class="ka-fields ka-fields--single">
+        ${field('phone', 'Phone', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', help: PHONE_HELP })}
+      </div>`;
+  }
+  const note = state.lead.status === 'rejected' ? `<p class="ka-booking__note" role="status">${escapeHtml(SESSION_COPY.leadRejected)}</p>` : '';
+  return `
+      ${note}
+      <div class="ka-fields">
+        ${field('firstName', 'First name', { autocomplete: 'given-name' })}
+        ${field('email', 'Work email', { type: 'email', autocomplete: 'email', inputmode: 'email' })}
+        ${field('website', 'Store website', { autocomplete: 'url', inputmode: 'url' })}
+        ${field('phone', 'Phone', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', help: PHONE_HELP })}
+      </div>`;
+}
+
+function renderBookingSection(report) {
+  return `
+      <section data-ka-reveal class="ka-session ka-session--book surface-dark" id="ka-book" aria-labelledby="ka-session-title">
         <p class="ka-session__meta">${renderIcon('clock', 'ka-session__meta-icon')}${escapeHtml(SESSION_COPY.meta)}</p>
         <h2 data-ka-words class="ka-session__title" id="ka-session-title">${escapeHtml(SESSION_COPY.title)}</h2>
         ${renderAgenda(report)}
-        <div class="ka-actions">${bookButton()}</div>
+        <div class="ka-booking" id="ka-booking-times" tabindex="-1">
+          <h3 class="ka-booking__title">${escapeHtml(SESSION_COPY.pickTime)}</h3>
+          <p class="ka-booking__zone">Times are in ${escapeHtml(timezoneName())}.</p>
+          <div data-ka-slots>${renderSlots()}</div>
+        </div>
+        <div class="ka-booking ka-booking--details">
+          <h3 class="ka-booking__title">${escapeHtml(SESSION_COPY.detailsTitle)}</h3>
+          <div data-ka-booking-fields>${renderBookingFields()}</div>
+          <p class="ka-field__error ka-booking__error" data-ka-booking-error role="alert">${escapeHtml(state.schedule.error)}</p>
+        </div>
       </section>`;
+}
+
+function footerCtaLabel(report) {
+  const slot = selectedSlot();
+  if (state.schedule.submitting) return 'Booking…';
+  if (slot) return `Book ${formatShortDay(slot.start)} at ${formatTime(slot.start)}`;
+  return report?.cta || SESSION_COPY.cta;
 }
 
 function renderReport() {
@@ -873,6 +1176,11 @@ function renderReport() {
         <h2 data-ka-words class="ka-report__title" id="ka-r-opportunity">${escapeHtml(REPORT_COPY.opportunityTitle)}</h2>
         ${renderOpportunityFigure(report.opportunity)}
       </section>
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-first">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-first">${escapeHtml(REPORT_COPY.firstFixTitle)}</h2>
+        ${renderPoints([report.firstFix])}
+      </section>
+      ${renderBookingSection(report)}
       <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-told">
         <h2 data-ka-words class="ka-report__title" id="ka-r-told">${escapeHtml(REPORT_COPY.toldTitle)}</h2>
         ${list(report.told)}
@@ -880,115 +1188,61 @@ function renderReport() {
         <h3 class="ka-report__subtitle">${escapeHtml(REPORT_COPY.workingTitle)}</h3>
         ${list(report.working, ' is-working')}` : ''}
       </section>
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-priorities">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-priorities">${escapeHtml(REPORT_COPY.prioritiesTitle)}</h2>
-        ${renderPoints(report.priorities, true)}
-      </section>
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-help">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-help">${escapeHtml(REPORT_COPY.helpTitle)}</h2>
-        <p class="ka-report__support"><strong>${escapeHtml(report.support.title)}.</strong> ${escapeHtml(report.support.detail)}</p>
+      ${report.otherFixes.length ? `
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-then">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-then">${escapeHtml(REPORT_COPY.otherFixesTitle)}</h2>
+        ${renderPoints(report.otherFixes, { start: 2 })}
+      </section>` : ''}
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-proof">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-proof">${escapeHtml(REPORT_COPY.proofTitle)}</h2>
         ${renderProof(report.proof)}
       </section>
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-ninety">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-ninety">${escapeHtml(REPORT_COPY.ninetyTitle)}</h2>
-        ${renderSteps({ items: NINETY_DAYS })}
-        <p class="ka-bars__note ka-report__note">${escapeHtml(REPORT_COPY.ninetyNote)}</p>
+      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-leave">
+        <h2 data-ka-words class="ka-report__title" id="ka-r-leave">${escapeHtml(REPORT_COPY.leaveWithTitle)}</h2>
+        <ul class="ka-leave">${report.leaveWith.map((item) => `
+          <li class="ka-leave__item">${iconNode(item, 'ka-leave__icon')}<span>${escapeHtml(item.label)}</span></li>`).join('')}
+        </ul>
       </section>
-      ${renderSession(report)}
-      <div class="ka-actions" data-ka-footer>${bookButton()}</div>
+      <div class="ka-actions" data-ka-footer><button class="button button--primary button--lg ka-button" type="button" data-action="book-cta" data-ka-cta>${escapeHtml(footerCtaLabel(report))} <span aria-hidden="true">→</span></button></div>
     </article>`;
 }
 
-function field(name, label, { type = 'text', autocomplete = '', inputmode = '', help = '' } = {}) {
-  return `
-        <div class="ka-field" data-field="${name}">
-          <label class="ka-field__label" for="ka-${name}">${escapeHtml(label)}</label>
-          <input class="ka-field__input" id="ka-${name}" name="${name}" type="${type}"${autocomplete ? ` autocomplete="${autocomplete}"` : ''}${inputmode ? ` inputmode="${inputmode}"` : ''} value="${escapeHtml(state.contact[name])}" required />
-          ${help ? `<p class="ka-field__help">${escapeHtml(help)}</p>` : ''}
-          <p class="ka-field__error" data-error-for="${name}" role="alert"></p>
-        </div>`;
+// In-place updates for the booking section. Each replaces only its own part
+// of the report, so nothing else re-renders and no animation replays.
+function updateBookingSlots() {
+  const slots = screenRoot.querySelector('[data-ka-slots]');
+  if (slots) slots.innerHTML = renderSlots();
 }
 
-function renderDetails() {
-  return `
-    <form class="ka-details" id="ka-details-form" novalidate>
-      <p class="ka-kicker">${escapeHtml(SESSION_COPY.kicker)}</p>
-      ${heading('Where should we send the calendar invitation?')}
-      <p class="ka-body">You'll pick a time next. We use these details to arrange the session. See our <a href="/booking/privacy">privacy policy</a>.</p>
-      <div class="ka-fields">
-        ${field('firstName', 'First name', { autocomplete: 'given-name' })}
-        ${field('email', 'Work email', { type: 'email', autocomplete: 'email', inputmode: 'email' })}
-        ${field('website', 'Store website', { autocomplete: 'url', inputmode: 'url' })}
-        ${field('phone', 'Phone', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', help: 'Include your country code, for example +1.' })}
-      </div>
-      <div class="ka-actions" data-ka-footer>
-        <button class="button button--primary button--lg ka-button" type="submit" form="ka-details-form">Continue to pick a time <span aria-hidden="true">→</span></button>
-      </div>
-    </form>`;
+function updateBookingFields() {
+  const fields = screenRoot.querySelector('[data-ka-booking-fields]');
+  if (fields) fields.innerHTML = renderBookingFields();
 }
 
-function slotsByDay() {
-  const days = new Map();
-  state.schedule.slots.forEach((slot) => {
-    const key = dayKey(slot.start);
-    if (!days.has(key)) days.set(key, []);
-    days.get(key).push(slot);
-  });
-  return days;
+function updateBookingError() {
+  const error = screenRoot.querySelector('[data-ka-booking-error]');
+  if (error) error.textContent = state.schedule.error;
 }
 
-function renderSchedule() {
-  const { status, error, submitting } = state.schedule;
-  const days = slotsByDay();
-  if (state.schedule.date && !days.has(state.schedule.date)) state.schedule.date = '';
-  if (!state.schedule.date && days.size) state.schedule.date = days.keys().next().value;
+function updateFooterCta() {
+  const button = footer.querySelector('[data-ka-cta]');
+  if (!button) return;
+  button.firstChild.textContent = `${footerCtaLabel(buildReport(state.answers))} `;
+  button.disabled = state.schedule.submitting;
+}
 
-  let body = '';
-  if (status === 'loading' && !days.size) {
-    body = '<p class="ka-status" role="status">Loading available times…</p>';
-  } else if (status === 'error' && !days.size) {
-    body = `
-      <p class="ka-status" role="alert">We could not load the calendar.</p>
-      <div class="ka-actions"><button class="button button--secondary" type="button" data-action="retry-times">Try again</button></div>`;
-  } else if (!days.size) {
-    body = `<p class="ka-status">There are no open times in the next few weeks. Email <a href="mailto:${SESSION_COPY.email}">${SESSION_COPY.email}</a> and we'll find one.</p>`;
-  } else {
-    const dayButtons = Array.from(days.entries()).map(([key, slots]) => `
-          <li><button class="ka-day${key === state.schedule.date ? ' is-selected' : ''}" type="button" data-action="select-date" data-date="${key}" aria-pressed="${key === state.schedule.date}">${escapeHtml(formatDay(slots[0].start))}</button></li>`).join('');
-    const timeButtons = (days.get(state.schedule.date) || []).map((slot) => `
-          <li><button class="ka-time${slot.iso === state.schedule.iso ? ' is-selected' : ''}" type="button" data-action="select-time" data-iso="${escapeHtml(slot.iso)}" aria-pressed="${slot.iso === state.schedule.iso}">${escapeHtml(formatTime(slot.start))}</button></li>`).join('');
-    const selected = state.schedule.slots.find((slot) => slot.iso === state.schedule.iso);
-    const more = state.schedule.daysLoaded < MAX_DAYS_AHEAD
-      ? `<button class="button button--link ka-more" type="button" data-action="more-dates"${status === 'loading' ? ' disabled' : ''}>${status === 'loading' ? 'Loading…' : 'Show later dates'}</button>`
-      : '';
+function updateBooking() {
+  if (state.mode !== 'flow' || state.screen !== 'report') return;
+  updateBookingSlots();
+  updateBookingError();
+  updateFooterCta();
+}
 
-    body = `
-      <div class="ka-scheduler">
-        <section class="ka-scheduler__days" aria-labelledby="ka-days-title">
-          <h2 class="ka-scheduler__title" id="ka-days-title">Date</h2>
-          <ul class="ka-scheduler__list">${dayButtons}
-          </ul>
-          ${more}
-        </section>
-        <section class="ka-scheduler__times" aria-labelledby="ka-times-title">
-          <h2 class="ka-scheduler__title" id="ka-times-title">Time</h2>
-          <ul class="ka-scheduler__list">${timeButtons}
-          </ul>
-        </section>
-      </div>
-      <p class="ka-field__error" role="alert">${escapeHtml(error)}</p>
-      <div class="ka-actions" data-ka-footer>
-        <button class="button button--primary button--lg ka-button" type="button" data-action="confirm"${!selected || submitting ? ' disabled' : ''}>${submitting ? 'Booking…' : selected ? `Book ${escapeHtml(formatDay(selected.start))} at ${escapeHtml(formatTime(selected.start))}` : 'Pick a time'}</button>
-      </div>`;
-  }
-
-  return `
-    <section class="ka-schedule">
-      <p class="ka-kicker">${escapeHtml(SESSION_COPY.kicker)}</p>
-      ${heading('Pick a time that works for you')}
-      <p class="ka-body">${escapeHtml(SESSION_COPY.meta)}. Times are in ${escapeHtml(timezoneName())}.</p>
-      ${body}
-    </section>`;
+function scrollToTimes() {
+  const times = screenRoot.querySelector('#ka-booking-times');
+  if (!times) return;
+  times.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  times.focus({ preventScroll: true });
 }
 
 const isAndroid = /Android/i.test(navigator.userAgent);
@@ -1003,14 +1257,15 @@ function renderBooked() {
   const when = `${new Intl.DateTimeFormat('en-US', { timeZone: booked.timezone, weekday: 'long', month: 'long', day: 'numeric' }).format(start)} at ${formatTime(start, booked.timezone)}`;
   const report = buildReport(state.answers);
   const calendarHref = isAndroid ? googleCalendarUrl(booked.iso) : calendarFileUrl(booked.iso);
+  const inbox = booked.email ? escapeHtml(booked.email) : 'your inbox';
   return `
     <article class="ka-booked">
       <p class="ka-booked__badge" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" width="22" height="22"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </p>
-      ${heading(`${booked.firstName}, you're booked.`)}
+      ${heading(booked.firstName ? `${booked.firstName}, you're booked.` : "You're booked.")}
       <p class="ka-booked__when"><strong>${escapeHtml(when)}</strong> (${escapeHtml(timezoneName(booked.timezone))})</p>
-      <p class="ka-body">${escapeHtml(SESSION_COPY.meta)}. The invitation is on its way to ${escapeHtml(booked.email)}.</p>
+      <p class="ka-body">${escapeHtml(SESSION_COPY.meta)}. The invitation is on its way to ${inbox}.</p>
       ${booked.test ? '<p class="ka-note">Test mode: no calendar event was created.</p>' : ''}
       ${report ? `
       <section class="ka-booked__section" aria-labelledby="ka-cover-title">
@@ -1044,28 +1299,29 @@ function selectAnswer(questionId, value) {
   });
 
   if (changed) {
-    track('assessment_answered', { question: questionId, answer: value, answer_label: optionLabel(questionId, value, state.answers) });
+    record('answered', { question: questionId, answer: value, answer_label: optionLabel(questionId, value, state.answers) });
   }
 }
 
-// Multiple choice: add or remove a value, keeping the order of picking so the
-// first pick stays first.
+// Multiple choice: tick or untick one answer. "None of these" and "I'm not
+// sure" clear the others, and the others clear them (toggleMultiple), so
+// every box is brought in line with the result.
 function toggleAnswer(questionId, value, checked) {
-  const current = normalizeAnswer(questionId, state.answers[questionId]);
-  const next = checked
-    ? (current.includes(value) ? current : [...current, value])
-    : current.filter((item) => item !== value);
+  const next = toggleMultiple(questionId, state.answers[questionId], value, checked);
   state.answers[questionId] = next;
   persist();
 
   const form = screenRoot.querySelector(`[data-question="${questionId}"]`);
   form?.querySelectorAll('.ka-option').forEach((option) => {
-    option.classList.toggle('is-selected', next.includes(option.querySelector('input')?.value));
+    const input = option.querySelector('input');
+    const on = next.includes(input?.value);
+    if (input) input.checked = on;
+    option.classList.toggle('is-selected', on);
   });
   const submit = footer.querySelector('button[type="submit"]');
   if (submit) submit.disabled = next.length === 0;
 
-  track('assessment_answered', {
+  record('answered', {
     question: questionId,
     answer: value,
     answer_label: optionLabel(questionId, value),
@@ -1090,7 +1346,8 @@ screenRoot.addEventListener('pointerdown', (event) => {
 });
 
 // The slider's keys move one stop (or five with Page Up/Down), since the
-// thumb itself has no fixed step.
+// thumb itself has no fixed step. The first key press from the unset
+// position starts at REVENUE_START.
 const SLIDER_KEYS = {
   ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5,
 };
@@ -1107,7 +1364,6 @@ screenRoot.addEventListener('keydown', (event) => {
     event.preventDefault();
     updateSlider(slider, next, { snap: true });
     trackSlider(slider);
-    return;
   }
 }, true);
 
@@ -1199,6 +1455,13 @@ function toggleShareHelp(button) {
   }
 }
 
+
+function startBooking(from) {
+  if (state.bookingStarted) return;
+  state.bookingStarted = true;
+  record('booking_started', { route: bookingRoute(state.answers), from });
+}
+
 function handleClick(event) {
   const input = event.target.closest('.ka-option__input');
   if (input) {
@@ -1215,9 +1478,16 @@ function handleClick(event) {
     case 'continue':
       advance();
       break;
-    case 'book':
-      track('assessment_booking_started', { route: buildReport(state.answers)?.route, from: action.closest('#ka-footer') ? 'footer' : 'panel' });
-      show('details');
+    case 'skip-email':
+      track('assessment_email_skipped');
+      show('report');
+      break;
+    case 'book-cta':
+      // Before a time is picked, the sticky button takes them to the open
+      // times; after, it books.
+      startBooking('footer');
+      if (selectedSlot()) confirmBooking();
+      else scrollToTimes();
       break;
     case 'toggle-share-help':
       toggleShareHelp(action);
@@ -1236,17 +1506,18 @@ function handleClick(event) {
       state.schedule.date = action.dataset.date;
       state.schedule.iso = '';
       state.schedule.error = '';
-      refresh();
+      updateBooking();
       screenRoot.querySelector(`[data-date="${action.dataset.date}"]`)?.focus();
       break;
     case 'select-time':
+      startBooking('time');
       state.schedule.iso = action.dataset.iso;
       state.schedule.error = '';
-      refresh();
-      footer.querySelector('[data-action="confirm"]')?.focus();
+      updateBooking();
+      screenRoot.querySelector(`[data-iso="${CSS.escape(action.dataset.iso)}"]`)?.focus();
       break;
-    case 'confirm':
-      confirmBooking();
+    case 'not-you':
+      clearLead();
       break;
     default:
       break;
@@ -1258,7 +1529,17 @@ footer.addEventListener('click', handleClick);
 
 screenRoot.addEventListener('input', (event) => {
   const slider = event.target.closest('[data-ka-slider]');
-  if (slider) updateSlider(slider, Number(slider.value));
+  if (slider) {
+    updateSlider(slider, Number(slider.value));
+    return;
+  }
+  // Booking fields keep their values in state, so in-place updates of the
+  // booking section never lose what was typed.
+  const contactInput = event.target.closest('[data-ka-contact]');
+  if (contactInput && contactInput.name in state.contact) {
+    state.contact[contactInput.name] = contactInput.value;
+    persist();
+  }
 });
 
 screenRoot.addEventListener('change', (event) => {
@@ -1282,19 +1563,13 @@ screenRoot.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target;
   if (form.matches('[data-question]')) {
-    // A slider left at its default still answers with the amount shown.
-    const slider = form.querySelector('[data-ka-slider]');
-    if (slider && !isValidAnswer(form.dataset.question, state.answers[form.dataset.question])) {
-      updateSlider(slider, Number(slider.value), { snap: true });
-      trackSlider(slider);
-    }
     if (isValidAnswer(form.dataset.question, state.answers[form.dataset.question])) advance();
     return;
   }
-  if (form.id === 'ka-details-form') submitDetails(form);
+  if (form.id === 'ka-email-form') submitEmail(form);
 });
 
-// ── Details ──────────────────────────────────────────────────────────────────
+// ── Booking ──────────────────────────────────────────────────────────────────
 
 function normalizeWebsite(value) {
   const trimmed = value.trim().replace(/\s+/g, '');
@@ -1308,55 +1583,35 @@ function normalizeWebsite(value) {
   }
 }
 
-function submitDetails(form) {
-  const values = {
-    firstName: form.firstName.value.trim(),
-    email: form.email.value.trim(),
-    website: form.website.value.trim(),
-    phone: form.phone.value.trim(),
-  };
-  const errors = {
-    firstName: values.firstName.length < 2 ? 'Enter your first name.' : '',
-    email: EMAIL_PATTERN.test(values.email) ? '' : 'Enter a valid email.',
-    website: normalizeWebsite(values.website) ? '' : 'Enter your store website.',
-    phone: values.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can reach.' : '',
-  };
-
-  let firstInvalid = null;
-  Object.entries(errors).forEach(([name, message]) => {
-    const error = form.querySelector(`[data-error-for="${name}"]`);
-    if (error) error.textContent = message;
-    form.querySelector(`[data-field="${name}"]`)?.classList.toggle('is-invalid', Boolean(message));
-    if (message && !firstInvalid) firstInvalid = form[name];
-  });
-
-  state.contact = { ...values, website: normalizeWebsite(values.website) || values.website };
-  persist();
-  if (firstInvalid) {
-    firstInvalid.focus();
-    return;
+// Checks the booking fields shown, marks the invalid ones and focuses the
+// first. Returns true when they're all fine.
+function validateBookingFields() {
+  const values = Object.fromEntries(Object.entries(state.contact).map(([key, value]) => [key, String(value || '').trim()]));
+  const errors = { phone: values.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can reach.' : '' };
+  if (!leadBooking()) {
+    errors.firstName = values.firstName.length < 2 ? 'Enter your first name.' : '';
+    errors.email = EMAIL_PATTERN.test(values.email) ? '' : 'Enter a valid email.';
+    errors.website = normalizeWebsite(values.website) ? '' : 'Enter your store website.';
   }
 
-  state.contactComplete = true;
+  let firstInvalid = null;
+  for (const name of ['firstName', 'email', 'website', 'phone']) {
+    if (!(name in errors)) continue;
+    const message = errors[name];
+    const error = screenRoot.querySelector(`[data-error-for="${name}"]`);
+    if (error) error.textContent = message;
+    screenRoot.querySelector(`[data-field="${name}"]`)?.classList.toggle('is-invalid', Boolean(message));
+    if (message && !firstInvalid) firstInvalid = screenRoot.querySelector(`#ka-${name}`);
+  }
+  if (firstInvalid) {
+    firstInvalid.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+    firstInvalid.focus({ preventScroll: true });
+    return false;
+  }
+  state.contact = { ...values, website: leadBooking() ? values.website : normalizeWebsite(values.website) };
   persist();
-  const traits = {
-    email: state.contact.email,
-    first_name: state.contact.firstName,
-    phone: state.contact.phone,
-    website: state.contact.website,
-  };
-  analyticsReady.then(() => {
-    try {
-      posthog.identify(traits.email, traits);
-    } catch {
-      // Ignore analytics failures.
-    }
-  });
-  track('assessment_details_submitted', { ...answerProperties(), website: state.contact.website });
-  show('schedule');
+  return true;
 }
-
-// ── Scheduling ───────────────────────────────────────────────────────────────
 
 function mergeSlots(slots) {
   const seen = new Set(state.schedule.slots.map((slot) => slot.iso));
@@ -1372,7 +1627,7 @@ function mergeSlots(slots) {
 async function ensureAvailability() {
   if (state.schedule.status !== 'idle') return;
   state.schedule.status = 'loading';
-  refresh();
+  updateBooking();
   try {
     mergeSlots(await fetchAvailability({ fromDay: 0, days: DAYS_PER_FETCH }));
     state.schedule.daysLoaded = DAYS_PER_FETCH;
@@ -1380,13 +1635,13 @@ async function ensureAvailability() {
   } catch {
     state.schedule.status = 'error';
   }
-  if (state.screen === 'schedule') refresh();
+  updateBooking();
 }
 
 async function loadMoreAvailability() {
   if (state.schedule.status === 'loading') return;
   state.schedule.status = 'loading';
-  refresh();
+  updateBooking();
   try {
     mergeSlots(await fetchAvailability({ fromDay: state.schedule.daysLoaded, days: DAYS_PER_FETCH }));
     state.schedule.daysLoaded += DAYS_PER_FETCH;
@@ -1394,16 +1649,18 @@ async function loadMoreAvailability() {
     state.schedule.error = 'We could not load more dates. Try again.';
   }
   state.schedule.status = 'ready';
-  if (state.screen === 'schedule') refresh();
+  updateBooking();
 }
 
 async function confirmBooking() {
-  const slot = state.schedule.slots.find((item) => item.iso === state.schedule.iso);
+  const slot = selectedSlot();
   if (!slot || state.schedule.submitting) return;
+  if (!validateBookingFields()) return;
 
+  const withLead = leadBooking();
   state.schedule.submitting = true;
   state.schedule.error = '';
-  refresh();
+  updateBooking();
 
   try {
     const result = await bookSlot({
@@ -1412,35 +1669,56 @@ async function confirmBooking() {
       contact: state.contact,
       revenueLabel: optionLabel('revenue', state.answers.revenue),
       shareLabel: optionLabel('share', state.answers.share),
+      answers: answerSummary(state.answers),
+      lead: withLead ? state.lead.code : null,
     });
     state.booked = {
       iso: slot.iso,
       timezone: state.timezone,
-      firstName: state.contact.firstName,
-      email: state.contact.email,
+      firstName: withLead ? state.lead.firstName : state.contact.firstName,
+      // A lead's email never reaches the page.
+      email: withLead ? '' : state.contact.email,
       test: Boolean(result?.test || isTestBooking()),
     };
     persist();
-    track('assessment_booked', {
+    if (!withLead) identify(state.contact.email, { first_name: state.contact.firstName, phone: state.contact.phone, website: state.contact.website });
+    record('booked', {
       ...answerProperties(),
+      revenue: revenueAmount(state.answers),
+      route: bookingRoute(state.answers),
       meeting_start: slot.iso,
       timezone: state.timezone,
+      booked_with_lead: withLead,
       test: state.booked.test,
     });
     state.schedule.submitting = false;
     show('booked');
   } catch (error) {
     state.schedule.submitting = false;
+    track('assessment_booking_failed', { status: error?.status || null, code: error?.code || null });
+    if (error?.code === 'lead-rejected') {
+      // The booking endpoint doesn't take the code (yet): ask for the
+      // details, starting from what the link told us.
+      state.lead.status = 'rejected';
+      state.contact.firstName ||= state.lead.firstName;
+      state.contact.website ||= state.lead.domain;
+      state.schedule.error = '';
+      persist();
+      updateBookingFields();
+      updateBooking();
+      screenRoot.querySelector('#ka-firstName')?.focus();
+      return;
+    }
     state.schedule.error = error?.message || 'We could not book that time. Try again.';
-    track('assessment_booking_failed', { status: error?.status || null });
-    if (error?.status === 400) {
-      // The slot was probably taken: reload the calendar.
+    if (error?.code === 'slot-taken') {
+      // The slot was taken: reload the calendar.
       clearAvailabilityCache();
       state.schedule = { ...state.schedule, status: 'idle', slots: [], daysLoaded: 0, iso: '' };
       ensureAvailability();
+      scrollToTimes();
       return;
     }
-    refresh();
+    updateBooking();
   }
 }
 
@@ -1450,7 +1728,7 @@ startButtons.forEach((button) => {
   button.addEventListener('click', (event) => {
     event.preventDefault();
     const resumed = hasProgress();
-    track('assessment_started', { resumed, cta_location: button.dataset.kaStart || '' });
+    record('started', { resumed, cta_location: button.dataset.kaStart || '' });
     show(resumed ? resumeScreen() : SCREEN_IDS[0]);
   });
 });
@@ -1465,6 +1743,7 @@ exitButton.addEventListener('click', () => {
 // ── Boot ─────────────────────────────────────────────────────────────────────
 
 restore();
+startLeadLookup();
 // A refresh stays on the screen in the hash. show() falls back to the
 // furthest screen the stored answers allow, if that one can't be entered.
 const requested = hashScreen();

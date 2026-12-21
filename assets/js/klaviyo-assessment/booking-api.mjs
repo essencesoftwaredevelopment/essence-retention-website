@@ -2,20 +2,26 @@
 //
 // Uses the same proxy endpoints and Calendly event type as /booking
 // (assets/js/booking.js), so bookings land in the same calendar. The answers
-// are sent under the event type's existing question texts.
+// are sent under the event type's existing question texts, plus one more
+// entry with all 10 assessment answers for whoever takes the call.
 //
 // Before launch: make one real booking from /klaviyo-assessment and check it
 // in Calendly. The assessment sends revenue as an amount ("$85,000 a month"),
 // not one of /booking's ranges, and does not ask list size. If Calendly
-// rejects those answers,
-// or to show the assessment answers to whoever takes the call, set up a
-// dedicated event type with questions for them and change the constants here.
+// refuses the extra "Klaviyo assessment answers" question, bookSlot retries
+// without it, so a booking never fails because of it.
+//
+// Lead links: with a lead code, the server fills in name, email and website
+// (shields-outbound-fulfill). A server that doesn't accept the code yet
+// refuses the booking with a "lead-rejected" error, and the page then asks
+// for the details itself.
 //
 // Add ?test=true to the page URL to skip the booking request: the flow then
 // shows the confirmation without creating an event.
 
-export const AVAILABILITY_URL = 'https://api.shieldsoutboundserver.org/api/clients/essence-retention/calendly/available-times';
-export const BOOK_URL = 'https://api.shieldsoutboundserver.org/api/clients/essence-retention/calendly/book';
+export const API_BASE = 'https://api.shieldsoutboundserver.org/api/clients/essence-retention';
+export const AVAILABILITY_URL = `${API_BASE}/calendly/available-times`;
+export const BOOK_URL = `${API_BASE}/calendly/book`;
 export const CALENDLY_EVENT_TYPE = '30336f6d-1955-4c5f-ad3c-49f319bd61e3';
 
 export const CALENDLY_QUESTIONS = {
@@ -24,6 +30,7 @@ export const CALENDLY_QUESTIONS = {
   listSize: 'How big is the email list within your Klaviyo/Email Sending Provider',
   revenue: 'Current D2C Revenue Per Month (USD, Approximate)',
   emailPct: 'What percentage of revenue is coming from Klaviyo/Email Sending Provider?',
+  assessment: 'Klaviyo assessment answers',
 };
 
 const NOT_ASKED = 'Not asked (Klaviyo assessment)';
@@ -31,6 +38,7 @@ const WINDOW_DAYS = 7;
 export const MAX_DAYS_AHEAD = 56;
 
 export function isTestBooking() {
+  if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('test')?.toLowerCase() === 'true';
 }
 
@@ -105,50 +113,82 @@ export async function fetchAvailability({ fromDay = 0, days = 14 } = {}) {
   return slots.sort((a, b) => a.start - b.start);
 }
 
-export function bookingPayload({ startIso, timezone, contact, revenueLabel, shareLabel }, lastName = '') {
-  return {
-    startTime: startIso,
-    firstName: contact.firstName,
-    lastName,
-    email: contact.email,
-    timezone: timezone || 'America/New_York',
-    eventType: CALENDLY_EVENT_TYPE,
-    questionsAndAnswers: [
-      { question: CALENDLY_QUESTIONS.phone, answer: contact.phone },
-      { question: CALENDLY_QUESTIONS.website, answer: contact.website },
-      { question: CALENDLY_QUESTIONS.listSize, answer: NOT_ASKED },
-      { question: CALENDLY_QUESTIONS.revenue, answer: revenueLabel },
-      { question: CALENDLY_QUESTIONS.emailPct, answer: shareLabel || NOT_ASKED },
-    ],
-  };
+// The answers as "Question: Answer" lines.
+export function formatAnswers(answers = []) {
+  return answers.map(({ question, answer }) => `${question}: ${answer}`).join('\n');
 }
 
-// Books the slot. Throws an Error with .status and .message on failure.
-export async function bookSlot(details) {
+function isSlotError(status, message) {
+  return status === 400 && /available|slot/i.test(message);
+}
+
+// details: { startIso, timezone, contact, revenueLabel, shareLabel, answers, lead }
+// answers: [{ question, answer }] for every question answered.
+// lead: a lead code. The server then fills in name, email and website, so
+// they're left out here.
+export function bookingPayload({ startIso, timezone, contact = {}, revenueLabel, shareLabel, answers = [], lead = null }, { lastName = '', withAnswers = true } = {}) {
+  const questionsAndAnswers = [{ question: CALENDLY_QUESTIONS.phone, answer: contact.phone }];
+  if (!lead) questionsAndAnswers.push({ question: CALENDLY_QUESTIONS.website, answer: contact.website });
+  questionsAndAnswers.push(
+    { question: CALENDLY_QUESTIONS.listSize, answer: NOT_ASKED },
+    { question: CALENDLY_QUESTIONS.revenue, answer: revenueLabel || NOT_ASKED },
+    { question: CALENDLY_QUESTIONS.emailPct, answer: shareLabel || NOT_ASKED },
+  );
+  if (withAnswers && answers.length) questionsAndAnswers.push({ question: CALENDLY_QUESTIONS.assessment, answer: formatAnswers(answers) });
+
+  const payload = {
+    startTime: startIso,
+    timezone: timezone || 'America/New_York',
+    eventType: CALENDLY_EVENT_TYPE,
+    questionsAndAnswers,
+  };
+  if (lead) return { ...payload, lead };
+  return { ...payload, firstName: contact.firstName, lastName, email: contact.email };
+}
+
+// The attempts, in order, until one works: as is; with "-" as the last name
+// (a request rejected for a missing last name booked nothing, so retrying
+// cannot double-book); then without the extra answers entry, in case the
+// event type refuses a question it doesn't have.
+export const BOOKING_ATTEMPTS = [
+  { lastName: '', withAnswers: true },
+  { lastName: '-', withAnswers: true },
+  { lastName: '-', withAnswers: false },
+];
+
+// Books the slot. Throws an Error with .status, .code and .message on
+// failure. code: "slot-taken", "lead-rejected" or "failed".
+export async function bookSlot(details, { fetchImpl = globalThis.fetch } = {}) {
   if (isTestBooking()) {
-    await new Promise((resolve) => window.setTimeout(resolve, 450));
+    await new Promise((resolve) => setTimeout(resolve, 450));
     return { test: true };
   }
 
-  const post = (lastName) => fetch(BOOK_URL, {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify(bookingPayload(details, lastName)),
-  });
+  // A lead booking has no last name, so some attempts are the same request:
+  // send each distinct request once.
+  const bodies = [...new Set(BOOKING_ATTEMPTS.map((attempt) => JSON.stringify(bookingPayload(details, attempt))))];
 
-  let response = await post('');
-  // Same fallback as /booking: a request rejected for a missing last name
-  // booked nothing, so retrying once with "-" cannot double-book.
-  if (response.status === 400 || response.status === 422) {
-    response = await post('-');
+  let response;
+  let data = {};
+  let message = '';
+  for (const body of bodies) {
+    response = await fetchImpl(BOOK_URL, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body,
+    });
+    data = await response.json().catch(() => ({}));
+    message = String(data?.error || data?.message || '');
+    if (response.ok) return data;
+    if (!(response.status === 400 || response.status === 422) || isSlotError(response.status, message)) break;
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const raw = String(data?.error || data?.message || '');
-    let message = raw || 'We could not book that time. Try again.';
-    if (response.status === 400 && /available|slot/i.test(raw)) message = 'That time was just taken. Pick another.';
-    if (response.status >= 500) message = 'We could not reach the calendar. Try again.';
-    throw Object.assign(new Error(message), { status: response.status, data });
+
+  if (isSlotError(response.status, message)) {
+    throw Object.assign(new Error('That time was just taken. Pick another.'), { status: response.status, code: 'slot-taken', data });
   }
-  return data;
+  if (details.lead && response.status >= 400 && response.status < 500) {
+    throw Object.assign(new Error('Add your details to finish booking.'), { status: response.status, code: 'lead-rejected', data });
+  }
+  const text = response.status >= 500 ? 'We could not reach the calendar. Try again.' : (message || 'We could not book that time. Try again.');
+  throw Object.assign(new Error(text), { status: response.status, code: 'failed', data });
 }
