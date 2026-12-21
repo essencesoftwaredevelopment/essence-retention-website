@@ -1,0 +1,2105 @@
+/*
+ * Klaviyo growth assessment (/klaviyo-assessment).
+ *
+ * Loaded after styles.css. The landing half of the page uses the global
+ * Landing Page Layer as it is (body.page-landing: .site-header--hero,
+ * .lp-hero, .lp-logos, .stats-row, .plans, .case-row, .stories,
+ * .email-marquee, .lp-qualify, .button, .site-footer). This file only adds
+ * what that layer has no component for: the hero subtitle, the final CTA
+ * copy and the assessment flow itself. Everything is scoped to .ka-* so no
+ * other page is affected.
+ *
+ * The flow follows the same language as the global layer: the design tokens
+ * from :root, thin type (300) with full-colour leads and grey detail, 12px
+ * hairline tables like .plans, pill buttons, the orange accent used for
+ * .lp-perks icons and .plan-badge, and the ember panel from .lp-qualify for
+ * the booking invitation.
+ *
+ * State hooks set by assessment.mjs:
+ *   body[data-ka-mode="landing|flow"], body[data-ka-screen="<screen id>"]
+ *   #ka-screen[data-ka-direction="forward|back"][data-ka-animate="in|none"]
+ *   .is-selected on options, days and times; .is-invalid on fields
+ *   --ka-progress (0 to 1) on .ka-progress
+ */
+
+.ka-page {
+  --ka-accent: #ea580c;
+  --ka-accent-soft: #ffedd5;
+  --ka-accent-ink: #9a3412;
+  --ka-accent-light: #fdba74;
+  /* Positive figures: a warm orange into a deeper orange, so gains don't read as warnings. */
+  --ka-gain-from: #fb923c;
+  --ka-gain-to: #c2410c;
+  --ka-gain: linear-gradient(100deg, var(--ka-gain-from), var(--ka-gain-to));
+  --ka-hairline: rgba(0, 0, 0, 0.08);
+  --ka-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ka-width: 640px;
+}
+
+.ka-landing[hidden],
+.ka-flow[hidden] {
+  display: none !important;
+}
+
+/* ========== Landing additions ========== */
+
+.ka-hero__subtitle {
+  max-width: 52ch;
+  margin: clamp(20px, 2.5vw, 28px) 0 0;
+  color: var(--muted-foreground);
+  font-size: clamp(1rem, 1.4vw, 1.1875rem);
+  font-weight: 300;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.ka-final__copy {
+  max-width: 46ch;
+  margin: 0 auto 24px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.55;
+}
+
+/* ========== Flow shell ========== */
+
+/* App shell: the bar and the footer stay fixed, and only the middle
+   (.ka-flow__body) scrolls. */
+.ka-flow {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--background);
+}
+
+body[data-ka-screen="objective-insight"],
+body[data-ka-screen="revenue-scenario"],
+body[data-ka-screen="management-value"],
+body[data-ka-screen="recommendation"],
+body[data-ka-screen="details"],
+body[data-ka-screen="schedule"] {
+  --ka-width: 760px;
+}
+
+.ka-flow__bar {
+  flex: none;
+  background: var(--background);
+}
+
+.ka-flow__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ka-flow__footer {
+  flex: none;
+  border-top: 1px solid var(--ka-hairline);
+  background: var(--background);
+}
+
+.ka-flow__footer[hidden] {
+  display: none;
+}
+
+.ka-flow__footer-inner {
+  width: min(100% - 40px, var(--ka-width));
+  margin-inline: auto;
+  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+}
+
+.ka-flow__footer .ka-actions {
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .ka-flow__footer .ka-actions .ka-button {
+    width: 100%;
+  }
+}
+
+.ka-flow__bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100% - 24px, 760px);
+  margin-inline: auto;
+  padding: 12px 0;
+}
+
+.ka-icon-button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ka-icon-button:hover {
+  background: var(--muted);
+}
+
+.ka-icon-button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.ka-icon-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Keep the bar's layout when Back is hidden on the confirmation. */
+.ka-icon-button[hidden] {
+  display: inline-grid;
+  visibility: hidden;
+}
+
+.ka-progress {
+  --ka-progress: 0;
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.ka-progress__bar {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--foreground);
+  transform: scaleX(var(--ka-progress));
+  transform-origin: left center;
+  transition: transform 0.5s var(--ka-ease);
+}
+
+.ka-step-count {
+  flex: none;
+  min-width: 3.5ch;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Content starts just under the bar (top-aligned), with a small fixed gap
+   rather than one that grows with screen height. */
+.ka-flow__main {
+  flex: 1;
+  width: min(100% - 40px, var(--ka-width));
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 24px) 0 clamp(48px, 8vh, 96px);
+}
+
+/* Screen entrance: a short slide in the direction of travel. */
+.ka-screen[data-ka-animate="in"] > * {
+  animation: ka-enter 0.45s var(--ka-ease) both;
+}
+
+.ka-screen[data-ka-animate="in"][data-ka-direction="back"] > * {
+  animation-name: ka-enter-back;
+}
+
+.ka-screen[data-ka-animate="in"] .ka-option {
+  animation: ka-rise 0.4s var(--ka-ease) both;
+}
+
+.ka-screen[data-ka-animate="in"] .ka-option:nth-child(2) { animation-delay: 40ms; }
+.ka-screen[data-ka-animate="in"] .ka-option:nth-child(3) { animation-delay: 80ms; }
+.ka-screen[data-ka-animate="in"] .ka-option:nth-child(4) { animation-delay: 120ms; }
+.ka-screen[data-ka-animate="in"] .ka-option:nth-child(5) { animation-delay: 160ms; }
+
+@keyframes ka-enter {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes ka-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes ka-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ========== Type ========== */
+
+.ka-kicker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 0 0 20px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ka-accent-soft);
+  color: var(--ka-accent-ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ka-title {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.ka-title strong {
+  font-weight: 600;
+}
+
+.ka-title:focus {
+  outline: none;
+}
+
+/* An underline that draws in from the left, under one word of a headline. */
+.ka-underline {
+  padding-bottom: 0.04em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 0.07em no-repeat;
+  animation: ka-underline 0.7s var(--ka-ease) 0.5s forwards;
+}
+
+@keyframes ka-underline {
+  to {
+    background-size: 100% 0.07em;
+  }
+}
+
+.ka-body,
+.ka-question__help {
+  max-width: 58ch;
+  margin: 16px 0 0;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.ka-flow a:not(.button) {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ka-note {
+  margin: 24px 0 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--ka-accent);
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  line-height: 1.45;
+}
+
+/* ========== Hairline tables (same look as .plans) ========== */
+
+.ka-options,
+.ka-points,
+.ka-summary {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ka-hairline);
+  box-shadow: 0 0 0 1px var(--ka-hairline);
+}
+
+/* ========== Questions ========== */
+
+.ka-question__fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ka-question__legend {
+  padding: 0;
+}
+
+.ka-options {
+  margin-top: 28px;
+}
+
+/* Revenue slider: a large readout over a track that fills to the thumb.
+   --ka-fill (0 to 1) is set by the markup and while dragging. */
+.ka-slider {
+  --ka-thumb: 30px;
+  margin-top: 36px;
+}
+
+.ka-slider__readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 10px;
+  margin: 0 0 24px;
+  text-align: center;
+}
+
+.ka-slider__value {
+  color: var(--foreground);
+  font-size: clamp(2.5rem, 10vw, 3.75rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ka-slider__per {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+}
+
+.ka-slider__input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--ka-thumb);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.ka-slider__input:focus {
+  outline: none;
+}
+
+.ka-slider__input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background:
+    var(--ka-gain) 0 0 / calc(var(--ka-thumb) / 2 + var(--ka-fill, 0) * (100% - var(--ka-thumb))) 100% no-repeat,
+    var(--muted);
+}
+
+.ka-slider__input::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.ka-slider__input::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ka-gain);
+}
+
+.ka-slider__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--ka-thumb);
+  height: var(--ka-thumb);
+  margin-top: calc(4px - var(--ka-thumb) / 2);
+  border: 0;
+  border-radius: 999px;
+  background: var(--background);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 4px 14px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.04);
+  transition: transform 0.15s var(--ka-ease), box-shadow 0.15s ease;
+}
+
+.ka-slider__input::-moz-range-thumb {
+  width: var(--ka-thumb);
+  height: var(--ka-thumb);
+  border: 0;
+  border-radius: 999px;
+  background: var(--background);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 4px 14px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.04);
+  transition: transform 0.15s var(--ka-ease), box-shadow 0.15s ease;
+}
+
+.ka-slider__input:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.ka-slider__input:active::-moz-range-thumb {
+  transform: scale(1.12);
+}
+
+.ka-slider__input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 0 0 4px color-mix(in oklch, var(--ka-accent) 35%, transparent);
+}
+
+.ka-slider__input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 0 0 4px color-mix(in oklch, var(--ka-accent) 35%, transparent);
+}
+
+.ka-slider__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ka-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 18px 20px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
+}
+
+.ka-option:hover,
+.ka-option.is-selected {
+  background: color-mix(in oklch, var(--muted) 70%, var(--background));
+}
+
+.ka-option:active {
+  background: var(--muted);
+}
+
+/* The radio stays in the accessibility tree and keyboard order. */
+.ka-option__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ka-option:has(.ka-option__input:focus-visible) {
+  z-index: 1;
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+
+.ka-option__label {
+  flex: 1;
+}
+
+/* Lucide icon beside each answer: thin and black. */
+.ka-option__icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ka-option-tone, var(--foreground));
+}
+
+.ka-option__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--primary-foreground);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.3s var(--ka-ease);
+}
+
+.ka-option__check::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  border-bottom: 1.6px solid currentColor;
+  border-left: 1.6px solid currentColor;
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transition: transform 0.3s var(--ka-ease);
+}
+
+.ka-option.is-selected .ka-option__check {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  transform: scale(1.06);
+}
+
+.ka-option.is-selected .ka-option__check::after {
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+
+/* Multiple choice: square checkboxes instead of round radios. */
+.ka-option--multi .ka-option__check {
+  border-radius: 6px;
+}
+
+/* ========== Actions ========== */
+
+.ka-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 32px;
+}
+
+.ka-page .button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+
+/* Haptics: the transparent iOS switch over each answer and main button
+   (assessment.mjs, as on the booking page). */
+.ka-button {
+  position: relative;
+}
+
+.ka-haptic {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: inherit;
+  border-radius: inherit;
+}
+
+button:disabled > .ka-haptic {
+  pointer-events: none;
+}
+
+/* ========== Insight screens ========== */
+
+/* Recommendation priorities use the same numbered points. */
+.ka-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-point {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px;
+  background: var(--background);
+}
+
+.ka-point__index {
+  margin-bottom: 6px;
+  color: var(--ka-accent);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.ka-point__title {
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.ka-point__detail {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* ========== Value screen visuals ==========
+   A headline, then one or more visuals, then a short caption. Visuals build
+   in on arrival: lines draw, icons pop in one after another, bars grow and
+   numbers count up (assessment.mjs). */
+
+.ka-visual {
+  margin-top: 36px;
+}
+
+.ka-visual + .ka-visual {
+  margin-top: 28px;
+}
+
+.ka-visual__title {
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.ka-visual-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.ka-caption {
+  margin: 28px 0 0;
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  text-align: center;
+  animation: ka-fade 0.6s var(--ka-ease) 0.9s both;
+}
+
+/* Steps: icons joined by a line that draws from left to right. */
+.ka-steps,
+.ka-merge {
+  --ka-node: 48px;
+}
+
+@media (min-width: 560px) {
+  .ka-steps,
+  .ka-merge {
+    --ka-node: 60px;
+  }
+}
+
+.ka-steps {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-steps[data-count="3"] { --ka-inset: calc(100% / 6); }
+.ka-steps[data-count="4"] { --ka-inset: calc(100% / 8); }
+.ka-steps[data-count="5"] { --ka-inset: calc(100% / 10); }
+
+.ka-steps::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--ka-node) / 2);
+  right: var(--ka-inset);
+  left: var(--ka-inset);
+  height: 1px;
+  background: var(--border);
+  transform-origin: left center;
+  animation: ka-draw 0.9s var(--ka-ease) 0.1s both;
+}
+
+.ka-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: ka-pop 0.5s var(--ka-ease) both;
+}
+
+.ka-step:nth-child(1) { animation-delay: 0.1s; }
+.ka-step:nth-child(2) { animation-delay: 0.25s; }
+.ka-step:nth-child(3) { animation-delay: 0.4s; }
+.ka-step:nth-child(4) { animation-delay: 0.55s; }
+.ka-step:nth-child(5) { animation-delay: 0.7s; }
+
+.ka-step__icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--ka-node);
+  height: var(--ka-node);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.ka-step__label {
+  padding: 0 4px;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+@media (min-width: 560px) {
+  .ka-step__label {
+    font-size: 0.9375rem;
+  }
+}
+
+/* The brand's own step: filled, with one ring pulse once it lands. */
+.ka-step.is-you .ka-step__icon {
+  border-color: transparent;
+  background: var(--ka-accent);
+  color: #ffffff;
+}
+
+.ka-step.is-you .ka-step__icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--ka-accent);
+  border-radius: inherit;
+  animation: ka-ring 1.4s var(--ka-ease) 1s 2 both;
+}
+
+.ka-step.is-you .ka-step__label {
+  color: var(--ka-accent-ink);
+  font-weight: 500;
+}
+
+/* Tiles: a hairline row of labelled icons. */
+.ka-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--ka-cols, 3), minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ka-hairline);
+  box-shadow: 0 0 0 1px var(--ka-hairline);
+  list-style: none;
+}
+
+.ka-tiles[data-count="2"] { --ka-cols: 2; }
+.ka-tiles[data-count="4"] { --ka-cols: 2; }
+
+.ka-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 16px;
+  background: var(--background);
+  animation: ka-rise 0.5s var(--ka-ease) both;
+}
+
+.ka-tile:nth-child(1) { animation-delay: 0.15s; }
+.ka-tile:nth-child(2) { animation-delay: 0.27s; }
+.ka-tile:nth-child(3) { animation-delay: 0.39s; }
+.ka-tile:nth-child(4) { animation-delay: 0.51s; }
+
+.ka-tile__icon {
+  color: var(--ka-accent);
+}
+
+.ka-tile__label {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+@media (min-width: 560px) {
+  .ka-tile {
+    padding: 24px 22px;
+  }
+
+  .ka-tile__label {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Split: what ESSENCE does, and the brand's part. */
+.ka-split {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 560px) {
+  .ka-split {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* ESSENCE's side carries the accent; the founder's side stays grey. */
+.ka-split__panel {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--ka-accent-soft);
+  animation: ka-rise 0.5s var(--ka-ease) 0.1s both;
+}
+
+.ka-split__panel.is-you {
+  background: var(--muted);
+  animation-delay: 0.85s;
+}
+
+.ka-split__title {
+  margin: 0 0 16px;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.ka-split__items {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-split__panel:not(.is-you) .ka-split__items {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+}
+
+@media (max-width: 559px) {
+  .ka-split__panel {
+    padding: 16px;
+  }
+
+  .ka-split__item {
+    gap: 10px;
+    font-size: 0.875rem;
+  }
+
+  .ka-split__icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ka-split__icon .ka-visual-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.ka-split__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.3;
+  animation: ka-rise 0.45s var(--ka-ease) both;
+}
+
+.ka-split__item:nth-child(1) { animation-delay: 0.25s; }
+.ka-split__item:nth-child(2) { animation-delay: 0.35s; }
+.ka-split__item:nth-child(3) { animation-delay: 0.45s; }
+.ka-split__item:nth-child(4) { animation-delay: 0.55s; }
+.ka-split__item:nth-child(5) { animation-delay: 0.6s; }
+.ka-split__item:nth-child(6) { animation-delay: 0.65s; }
+.ka-split__item:nth-child(7) { animation-delay: 0.7s; }
+.ka-split__item:nth-child(8) { animation-delay: 0.75s; }
+.ka-split__item:nth-child(9) { animation-delay: 0.8s; }
+
+.ka-split__panel.is-you .ka-split__item:nth-child(1) { animation-delay: 1s; }
+.ka-split__panel.is-you .ka-split__item:nth-child(2) { animation-delay: 1.1s; }
+.ka-split__panel.is-you .ka-split__item:nth-child(3) { animation-delay: 1.2s; }
+
+.ka-split__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.ka-split__icon .ka-visual-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.ka-split__panel:not(.is-you) .ka-split__icon {
+  background: var(--ka-accent);
+  color: #ffffff;
+}
+
+/* Merge: three roles joining into one team. */
+.ka-merge {
+  display: grid;
+  justify-items: center;
+}
+
+.ka-merge__inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-merge__lines {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin: 12px 0;
+  overflow: visible;
+}
+
+.ka-merge__lines path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+  animation: ka-stroke 0.8s var(--ka-ease) 0.55s both;
+}
+
+.ka-merge__output {
+  animation-delay: 1.2s;
+}
+
+/* ========== Revenue scenario ========== */
+
+.ka-scenario__hero {
+  text-align: center;
+}
+
+.ka-scenario__amount {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.18em;
+  margin: 0;
+  color: var(--ka-gain-to);
+  background: var(--ka-gain);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ka-range-word {
+  margin-right: 0.25em;
+  font-size: 0.5em;
+  letter-spacing: -0.02em;
+  color: var(--muted-foreground);
+  -webkit-text-fill-color: var(--muted-foreground);
+}
+
+.ka-range-word--mid {
+  margin-right: 0;
+  font-size: 0.4em;
+}
+
+.ka-scenario__per {
+  margin: 12px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+}
+
+/* Bars: the founder against the 35% client average, or their share against
+   it. Vertical columns; height comes from --ka-bar (0 to 1), set in the markup.
+   Each column: value (and badge) on top, the bar, then its label. */
+.ka-bars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(28px, 10vw, 56px);
+  margin-top: 32px;
+}
+
+.ka-bars__row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 104px;
+}
+
+.ka-bars__label {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.ka-bars__row.is-accent .ka-bars__label {
+  color: var(--ka-gain-to);
+  font-weight: 500;
+}
+
+.ka-bars__track {
+  display: flex;
+  align-items: flex-end;
+  width: 72px;
+  height: 180px;
+}
+
+.ka-bars__bar {
+  display: block;
+  width: 100%;
+  height: calc(var(--ka-bar, 1) * 100%);
+  min-height: 6px;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--foreground) 18%, transparent);
+  transform-origin: center bottom;
+  animation: ka-grow 0.9s var(--ka-ease) 0.35s both;
+}
+
+.ka-bars__row.is-accent .ka-bars__bar {
+  background: var(--ka-gain);
+  animation-delay: 0.55s;
+}
+
+.ka-bars__value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ka-bars__badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ka-gain);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ka-bars__note {
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 300;
+}
+
+.ka-scenario__annual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 32px 0 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  animation: ka-rise 0.5s var(--ka-ease) 1.2s both;
+}
+
+.ka-scenario__annual strong {
+  color: var(--foreground);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========== Value screens: proof ========== */
+
+.ka-session__outcomes,
+.ka-booked__section ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-session__outcomes li,
+.ka-booked__section li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ka-session__outcomes li::before,
+.ka-booked__section li::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 5px;
+  margin-top: 0.42em;
+  border-bottom: 1.5px solid var(--ka-accent);
+  border-left: 1.5px solid var(--ka-accent);
+  transform: rotate(-45deg);
+}
+
+.ka-proof {
+  margin: 36px 0 0;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--muted);
+  animation: ka-rise 0.6s var(--ka-ease) 1s both;
+}
+
+.ka-proof__quote {
+  margin: 0;
+}
+
+.ka-proof__quote p {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.ka-proof__quote p::before {
+  content: "\201C";
+}
+
+.ka-proof__quote p::after {
+  content: "\201D";
+}
+
+.ka-proof__person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 16px;
+  font-size: 0.875rem;
+}
+
+.ka-proof__name {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ka-proof__role,
+.ka-proof__label,
+.ka-proof__source {
+  color: var(--muted-foreground);
+  font-weight: 300;
+}
+
+.ka-flow a.ka-proof__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.ka-proof__play {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.ka-proof__figure {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(2.75rem, 8vw, 4rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ka-proof__label {
+  margin: 12px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.ka-proof__source {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+}
+
+/* Shift: before and after share of store revenue. Bar widths are relative
+   to the after figure (20.02 / 32.76 = 61%). */
+.ka-shift {
+  display: grid;
+  gap: 12px;
+}
+
+.ka-shift__row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ka-shift__label {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.ka-shift__track {
+  height: 14px;
+}
+
+.ka-shift__bar {
+  display: block;
+  width: 61.1%;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 22%, transparent);
+  transform-origin: left center;
+  animation: ka-draw 0.9s var(--ka-ease) 1.2s both;
+}
+
+.ka-shift__row.is-after .ka-shift__bar {
+  width: 100%;
+  background: var(--ka-accent);
+  animation-delay: 1.4s;
+}
+
+.ka-shift__value {
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  text-align: right;
+}
+
+.ka-shift__row.is-after .ka-shift__value {
+  font-weight: 400;
+}
+
+/* ========== Visual keyframes ========== */
+
+@keyframes ka-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ka-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes ka-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ka-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes ka-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ka-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ========== Recommendation ========== */
+
+.ka-summary {
+  margin: 28px 0 0;
+}
+
+.ka-summary__row {
+  display: grid;
+  gap: 4px 20px;
+  padding: 16px 20px;
+  background: var(--background);
+}
+
+@media (min-width: 720px) {
+  .ka-summary__row {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
+.ka-summary dt {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.ka-summary dd {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.ka-summary strong {
+  font-weight: 500;
+}
+
+.ka-plan {
+  margin-top: 32px;
+}
+
+.ka-plan__title,
+.ka-scheduler__title {
+  margin: 0 0 14px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ka-plan .ka-point {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 20px 24px;
+}
+
+.ka-plan .ka-point__index {
+  grid-row: span 2;
+  margin: 2px 0 0;
+}
+
+.ka-next {
+  margin: 24px 0 0;
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+/* Booking invitation: the ember panel from .lp-qualify. */
+.ka-session {
+  margin-top: 40px;
+}
+
+.ka-session--book {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 48px);
+  border-radius: 16px;
+  background: linear-gradient(to bottom,
+      #0c0a12 0%,
+      #140d18 40%,
+      #2a1214 62%,
+      #5c1d10 80%,
+      #9a3412 94%,
+      #c2410c 100%);
+  color: #ffffff;
+}
+
+.ka-session--book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  opacity: 0.75;
+  mix-blend-mode: overlay;
+}
+
+.ka-session--soft {
+  padding: clamp(24px, 4vw, 36px);
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px var(--ka-hairline);
+}
+
+.ka-session--none {
+  padding-top: 20px;
+  border-top: 1px solid var(--ka-hairline);
+}
+
+.ka-session__title {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.ka-session__lead {
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.55;
+}
+
+.ka-session__outcomes {
+  margin-top: 24px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+.ka-session--book .ka-session__lead {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ka-session--book .ka-session__outcomes {
+  color: #ffffff;
+}
+
+.ka-session--book .ka-session__outcomes li::before {
+  border-color: var(--ka-accent-light);
+}
+
+/* ========== Details form ========== */
+
+.ka-fields {
+  display: grid;
+  gap: 18px 16px;
+  margin-top: 28px;
+}
+
+@media (min-width: 720px) {
+  .ka-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ka-field__label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ka-field__input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ka-field__input:focus {
+  border-color: var(--foreground);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+.ka-field.is-invalid .ka-field__input {
+  border-color: var(--destructive);
+}
+
+.ka-field__help {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 300;
+}
+
+.ka-field__error {
+  margin: 6px 0 0;
+  color: var(--destructive);
+  font-size: 0.8125rem;
+}
+
+.ka-field__error:empty {
+  display: none;
+}
+
+/* ========== Schedule ========== */
+
+.ka-scheduler {
+  display: grid;
+  gap: 28px;
+  margin-top: 28px;
+}
+
+@media (min-width: 720px) {
+  .ka-scheduler {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+
+.ka-scheduler__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dates scroll sideways on phones. */
+@media (max-width: 719px) {
+  .ka-scheduler__days .ka-scheduler__list {
+    grid-auto-columns: max-content;
+    grid-auto-flow: column;
+    margin-inline: -20px;
+    padding: 2px 20px 6px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .ka-scheduler__days li {
+    scroll-snap-align: start;
+  }
+}
+
+.ka-scheduler__times .ka-scheduler__list {
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+}
+
+.ka-day,
+.ka-time {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.ka-day:hover,
+.ka-time:hover {
+  background: var(--muted);
+}
+
+.ka-day.is-selected,
+.ka-time.is-selected {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--primary-foreground);
+}
+
+.ka-day:focus-visible,
+.ka-time:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.ka-more {
+  margin-top: 14px;
+}
+
+.ka-status {
+  margin: 28px 0 0;
+  color: var(--muted-foreground);
+  font-weight: 300;
+}
+
+.ka-status[role="status"] {
+  animation: ka-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ka-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ========== Confirmation ========== */
+
+.ka-booked__badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 0 24px;
+  border-radius: 999px;
+  background: var(--ka-accent-soft);
+  color: var(--ka-accent-ink);
+  animation: ka-pop 0.5s var(--ka-ease) both;
+}
+
+@keyframes ka-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.ka-booked__when {
+  margin: 16px 0 0;
+  color: var(--muted-foreground);
+  font-size: 1.0625rem;
+  font-weight: 300;
+}
+
+.ka-booked__when strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ka-booked__section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ka-hairline);
+}
+
+.ka-booked__section h2 {
+  margin: 0 0 14px;
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.ka-booked__section p,
+.ka-booked__section ul {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.ka-booked__section p {
+  margin: 0 0 14px;
+}
+
+/* ========== Assessment v2 additions ========== */
+
+/* Honest "not sure" answers: lighter, at the end of the list. */
+.ka-option--secondary {
+  min-height: 56px;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+
+.ka-option--secondary .ka-option__icon {
+  color: var(--muted-foreground);
+}
+
+/* Q1's "I'm not sure": a disclosure row, not an answer. It opens a screenshot
+   of where Klaviyo shows the share, inside the same hairline table. */
+.ka-option--help {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  font-family: inherit;
+  text-align: left;
+}
+
+.ka-option--help:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+
+.ka-option__chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+  transition: transform 0.3s var(--ka-ease);
+}
+
+.ka-option--help[aria-expanded="true"] {
+  background: color-mix(in oklch, var(--muted) 70%, var(--background));
+}
+
+.ka-option--help[aria-expanded="true"] .ka-option__chevron {
+  transform: rotate(180deg);
+}
+
+.ka-share-help-group {
+  background: var(--background);
+}
+
+.ka-share-help {
+  display: grid;
+  grid-template-rows: 0fr;
+  background: var(--background);
+  transition: grid-template-rows 0.35s var(--ka-ease);
+}
+
+.ka-share-help[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.ka-share-help__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ka-share-help__figure {
+  margin: 0;
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--ka-hairline);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.25s ease, transform 0.35s var(--ka-ease);
+}
+
+.ka-share-help[data-open="true"] .ka-share-help__figure {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.08s;
+}
+
+.ka-share-help__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--ka-hairline);
+}
+
+.ka-share-help__caption {
+  margin: 12px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* One short line under a value-screen headline. */
+.ka-lead {
+  max-width: 52ch;
+  margin: 14px 0 0;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.ka-inline-action {
+  margin: 16px 0 0;
+  text-align: center;
+}
+
+.ka-button__icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+}
+
+/* Process observations: three cards, one per answer. */
+.ka-observations {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-observation {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--muted);
+  animation: ka-rise 0.5s var(--ka-ease) both;
+}
+
+.ka-observation:nth-child(1) { animation-delay: 0.1s; }
+.ka-observation:nth-child(2) { animation-delay: 0.25s; }
+.ka-observation:nth-child(3) { animation-delay: 0.4s; }
+
+.ka-observation__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ka-observation__icon .ka-visual-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.ka-observation__area {
+  flex: 1;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.ka-observation__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 6px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ka-observation__status-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.ka-observation[data-status="strength"] .ka-observation__status {
+  color: #166534;
+}
+
+.ka-observation[data-status="gap"] .ka-observation__status {
+  background: var(--ka-accent-soft);
+  color: var(--ka-accent-ink);
+}
+
+.ka-observation__said {
+  margin: 12px 0 0;
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.ka-observation__next {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+/* Report */
+.ka-report__section {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ka-hairline);
+}
+
+.ka-report__title {
+  margin: 0 0 16px;
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.ka-report__subtitle {
+  margin: 20px 0 10px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ka-report__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+.ka-report__list li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.ka-report__list li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ka-accent);
+}
+
+.ka-report__list.is-working li::before {
+  background: #16a34a;
+}
+
+.ka-report__support {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.ka-report__support strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ka-report .ka-scenario__hero {
+  margin-top: 0;
+}
+
+/* Session panel: length, title, agenda, button. */
+.ka-session__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.ka-session--book .ka-session__meta {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ka-session__meta-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.ka-agenda {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-agenda li,
+.ka-booked__section .ka-agenda li {
+  display: grid;
+  gap: 2px;
+}
+
+.ka-booked__section .ka-agenda li::before {
+  display: none;
+}
+
+.ka-agenda__label {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ka-agenda__text {
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+}
+
+.ka-session--book .ka-agenda__label {
+  color: var(--ka-accent-light);
+}
+
+.ka-session--book .ka-agenda__text {
+  color: #ffffff;
+}
+
+.ka-booked__prep {
+  margin: 24px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+}
+
+.ka-flow__footer a.ka-button {
+  text-decoration: none;
+}
+
+/* ========== Reduced motion ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .ka-share-help,
+  .ka-share-help__figure,
+  .ka-option__chevron {
+    transition: none;
+  }
+
+  .ka-screen[data-ka-animate="in"] > *,
+  .ka-screen[data-ka-animate="in"] .ka-option,
+  .ka-caption,
+  .ka-steps::before,
+  .ka-step,
+  .ka-step.is-you .ka-step__icon::after,
+  .ka-tile,
+  .ka-split__panel,
+  .ka-split__item,
+  .ka-merge__lines path,
+  .ka-bars__bar,
+  .ka-observation,
+  .ka-scenario__annual,
+  .ka-proof,
+  .ka-shift__bar,
+  .ka-booked__badge,
+  .ka-underline,
+  .ka-status[role="status"] {
+    animation: none;
+  }
+
+  .ka-underline {
+    background-size: 100% 0.07em;
+  }
+
+  .ka-merge__lines path {
+    stroke-dasharray: none;
+  }
+
+  .ka-progress__bar,
+  .ka-option,
+  .ka-option__check,
+  .ka-option__check::after {
+    transition: none;
+  }
+}

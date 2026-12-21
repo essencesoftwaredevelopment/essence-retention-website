@@ -9,6 +9,15 @@
           "value": "Accept"
         }
       ]
+    },
+    {
+      "source": "/klaviyo-assessment(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noimageindex"
+        }
+      ]
     }
   ]
 }

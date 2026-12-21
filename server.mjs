@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import leadUrlValidation from "./lib/lead-url-validation.cjs";
 import { isPagePath, negotiateMarkdown } from "./lib/markdown-negotiation.mjs";
+import { sessionCalendarResponse } from "./lib/session-calendar.mjs";
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -441,6 +442,13 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === "/api/runtime-config") {
     handleRuntimeConfig(req, res);
+    return;
+  }
+
+  if (url.pathname === "/api/klaviyo-assessment-calendar") {
+    const calendar = sessionCalendarResponse(url.toString());
+    res.writeHead(calendar.status, calendar.headers);
+    res.end(req.method === "HEAD" ? undefined : calendar.body);
     return;
   }
 
