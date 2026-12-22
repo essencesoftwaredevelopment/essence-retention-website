@@ -566,8 +566,8 @@ describe("klaviyo assessment execution screen", () => {
     for (const owner of QUESTIONS.owner.options) {
       for (const bottleneck of QUESTIONS.bottleneck.options) {
         const screen = executionScreen({ owner: owner.value, bottleneck: bottleneck.value, revenue: 200_000 });
-        assert.ok(screen?.visuals.length, `${owner.value}/${bottleneck.value}`);
-        assert.equal(screen.visuals[0], DIVISION_OF_WORK);
+        // Only the "We handle" and "You" cards, whatever the answers.
+        assert.deepEqual(screen?.visuals, [DIVISION_OF_WORK], `${owner.value}/${bottleneck.value}`);
       }
     }
   });
@@ -576,9 +576,6 @@ describe("klaviyo assessment execution screen", () => {
     const [essence, you] = DIVISION_OF_WORK.groups;
     assert.deepEqual(essence.items.map((item) => item.label), ["Account Audit", "Segmentation", "Campaign Planning", "Flow Structure", "Copywriting", "Design", "Scheduling", "A/B Tests", "Reporting"]);
     assert.deepEqual(you.items.map((item) => item.label), ["Monthly Call", "Approval", "View Reporting"]);
-    assert.equal(executionScreen({ owner: "nobody", bottleneck: "nothing" }).visuals.length, 1);
-    // "Our partner isn't delivering" shows only who does what.
-    assert.equal(executionScreen({ owner: "agency", bottleneck: "partner" }).visuals.length, 1);
   });
 
   it("shows no proof on the execution screen, and picks Angel Ruche at $100k+ and Linear Bar below for the report", () => {

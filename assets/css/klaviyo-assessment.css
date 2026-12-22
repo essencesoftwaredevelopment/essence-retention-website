@@ -150,8 +150,10 @@ body[data-ka-screen="schedule"] {
   transition: background-color 0.2s ease;
 }
 
-.ka-icon-button:hover {
-  background: var(--muted);
+@media (hover: hover) and (pointer: fine) {
+  .ka-icon-button:hover {
+    background: var(--muted);
+  }
 }
 
 .ka-icon-button:focus-visible {
@@ -490,9 +492,16 @@ body[data-ka-screen="schedule"] {
   transition: background-color 0.2s ease;
 }
 
-.ka-option:hover,
 .ka-option.is-selected {
   background: color-mix(in oklch, var(--muted) 70%, var(--background));
+}
+
+/* Mouse only. After a tap, phones keep :hover on whatever is under the last
+   touch, so the next question opened with an answer already shaded. */
+@media (hover: hover) and (pointer: fine) {
+  .ka-option:hover {
+    background: color-mix(in oklch, var(--muted) 70%, var(--background));
+  }
 }
 
 .ka-option:active {
@@ -1189,8 +1198,10 @@ button:disabled > .ka-haptic {
   display: none;
 }
 
-.ka-disclosure__summary:hover {
-  color: var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .ka-disclosure__summary:hover {
+    color: var(--foreground);
+  }
 }
 
 .ka-disclosure__chevron {
@@ -1625,9 +1636,11 @@ button:disabled > .ka-haptic {
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.ka-day:hover,
-.ka-time:hover {
-  background: var(--muted);
+@media (hover: hover) and (pointer: fine) {
+  .ka-day:hover,
+  .ka-time:hover {
+    background: var(--muted);
+  }
 }
 
 .ka-day.is-selected,
