@@ -3135,7 +3135,9 @@ body.has-custom-cursor * {
    the bottom. The 400px upward bleed is solid near-black, so it only needs to
    exceed the page-grid top padding + header height. */
 .hero::before,
-.hero::after {
+.hero::after,
+.ka-hero::before,
+.ka-hero::after {
   content: "";
   display: block;
   position: absolute;
@@ -3147,7 +3149,8 @@ body.has-custom-cursor * {
   pointer-events: none;
 }
 
-.hero::before {
+.hero::before,
+.ka-hero::before {
   z-index: -2;
   /* Stops are expressed relative to the hero box, not the 400px bleed:
      calc(f * 100% + (1 - f) * 400px) puts a stop at fraction f of the hero. */
@@ -3161,7 +3164,8 @@ body.has-custom-cursor * {
 }
 
 /* Film grain over the backdrop, under the content. */
-.hero::after {
+.hero::after,
+.ka-hero::after {
   z-index: -1;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 220px 220px;

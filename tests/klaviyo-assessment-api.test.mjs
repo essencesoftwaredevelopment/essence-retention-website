@@ -30,7 +30,7 @@ const answers = {
   revenue: 200_000,
   perception: "underperforming",
   flows: ["welcome", "abandoned-cart"],
-  popup: "under-3",
+  popup: 2,
   campaigns: "2-3-month",
   owner: "agency",
   bottleneck: "partner",
@@ -167,7 +167,7 @@ describe("klaviyo assessment answer tracking", () => {
     version: "v4",
     event: "answered",
     screen: "popup",
-    answers: { share: "10-20", revenue: 200_000, popup: "under-3" },
+    answers: { share: "10-20", revenue: 200_000, popup: 2 },
     at: new Date("2026-12-28T15:04:05.123Z"),
   });
 
@@ -179,7 +179,7 @@ describe("klaviyo assessment answer tracking", () => {
       version: "v4",
       event: "answered",
       screen: "popup",
-      answers: { share: "10-20", revenue: 200_000, popup: "under-3" },
+      answers: { share: "10-20", revenue: 200_000, popup: 2 },
       email: null,
       snapshot: null,
       details: {},
