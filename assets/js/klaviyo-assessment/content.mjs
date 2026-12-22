@@ -1111,16 +1111,6 @@ export function missingAreaPage(screenId, answers = {}) {
 //   tiles   a row of labelled icons, with an optional title.
 //   split   who does what: one panel per side.
 
-const INDEPENDENT_REVIEW = {
-  type: 'steps',
-  title: 'Before any change',
-  items: [
-    { icon: 'search', label: 'Independent review' },
-    { icon: 'list-checks', label: 'Keep, fix, build' },
-    { icon: 'target', label: 'Agree on measures' },
-  ],
-};
-
 // Screen 11: who does what. The same for every owner.
 export const DIVISION_OF_WORK = {
   type: 'split',
@@ -1194,7 +1184,7 @@ export const BOTTLENECKS = {
   },
   partner: {
     title: 'Start with an independent view.',
-    example: INDEPENDENT_REVIEW,
+    example: null,
   },
   prioritize: {
     title: 'Know exactly what to do first.',
@@ -1680,6 +1670,7 @@ export const SESSION_COPY = {
   cta: 'Book my revenue opportunity session',
   bookTitle: 'Pick a time that works for you',
   pickTime: 'Pick a time',
+  addDetails: 'Add Contact Info',
   detailsTitle: 'Your details',
   leadNotYou: 'Not you?',
   leadRejected: 'Add your details to finish booking.',

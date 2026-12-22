@@ -581,8 +581,9 @@ body[data-ka-screen="schedule"] {
 }
 
 
-/* Haptics: the transparent iOS switch over each answer and main button
-   (assessment.mjs, as on the booking page). */
+/* Haptics: the transparent iOS switch over each footer button
+   (assessment.mjs, as on the booking page). Never over scrolling content:
+   it blocks scrolling on iOS. */
 .ka-button {
   position: relative;
 }
@@ -1640,10 +1641,6 @@ button:disabled > .ka-haptic {
 .ka-time:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
-}
-
-.ka-more {
-  margin-top: 14px;
 }
 
 .ka-status {

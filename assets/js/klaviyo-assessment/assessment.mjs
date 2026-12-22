@@ -78,7 +78,6 @@ import {
   unknownShareLine,
 } from './content.mjs';
 import {
-  MAX_DAYS_AHEAD,
   bookSlot,
   clearAvailabilityCache,
   fetchAvailability,
@@ -104,7 +103,7 @@ const STORAGE_PREFIX = 'essence-klaviyo-assessment';
 const STORAGE_KEY = `${STORAGE_PREFIX}-${ASSESSMENT_VERSION}`;
 const ADVANCE_DELAY_MS = 280;
 const INTENT_WINDOW_MS = 800;
-const DAYS_PER_FETCH = 14;
+const DAYS_SHOWN = 14;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const landing = document.getElementById('ka-landing');
@@ -135,7 +134,7 @@ const state = {
   sessionId: '',
   booked: null,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
-  schedule: { status: 'idle', slots: [], daysLoaded: 0, date: '', iso: '', error: '', submitting: false },
+  schedule: { status: 'idle', slots: [], date: '', iso: '', error: '', submitting: false, askedForDetails: false },
   bookingStarted: false,
   advanceTimer: 0,
   revealObserver: null,
@@ -1333,16 +1332,12 @@ function renderSlots() {
           <li><button class="ka-day${key === state.schedule.date ? ' is-selected' : ''}" type="button" data-action="select-date" data-date="${key}" aria-pressed="${key === state.schedule.date}">${escapeHtml(formatShortDay(slots[0].start))}</button></li>`).join('');
   const timeButtons = (days.get(state.schedule.date) || []).map((slot) => `
           <li><button class="ka-time${slot.iso === state.schedule.iso ? ' is-selected' : ''}" type="button" data-action="select-time" data-iso="${escapeHtml(slot.iso)}" aria-pressed="${slot.iso === state.schedule.iso}">${escapeHtml(formatTime(slot.start))}</button></li>`).join('');
-  const more = state.schedule.daysLoaded < MAX_DAYS_AHEAD
-    ? `<button class="button button--link ka-more" type="button" data-action="more-dates"${status === 'loading' ? ' disabled' : ''}>${status === 'loading' ? 'Loading…' : 'Show later dates'}</button>`
-    : '';
   return `
       <div class="ka-scheduler">
         <section class="ka-scheduler__days" aria-labelledby="ka-days-title">
           <h3 class="ka-scheduler__title" id="ka-days-title">Date</h3>
           <ul class="ka-scheduler__list">${dayButtons}
           </ul>
-          ${more}
         </section>
         <section class="ka-scheduler__times" aria-labelledby="ka-times-title">
           <h3 class="ka-scheduler__title" id="ka-times-title">Time</h3>
@@ -1389,11 +1384,12 @@ function bookButton(report) {
   return `<button class="button button--primary button--lg ka-button" type="button" data-action="book">${escapeHtml(report.cta)} <span aria-hidden="true">→</span></button>`;
 }
 
-// The booking screen's button: disabled until a time is picked, then "Book
-// {day} at {time}".
+// The booking screen's button: disabled until a time is picked, then "Add
+// Contact Info" until the details are filled in, then "Book {day} at {time}".
 function footerCtaLabel() {
   const slot = selectedSlot();
   if (state.schedule.submitting) return 'Booking…';
+  if (slot && !hasContactDetails()) return SESSION_COPY.addDetails;
   if (slot) return `Book ${formatShortDay(slot.start)} at ${formatTime(slot.start)}`;
   return SESSION_COPY.pickTime;
 }
@@ -1636,52 +1632,68 @@ screenRoot.addEventListener('keydown', (event) => {
 });
 
 // ── Haptics ──────────────────────────────────────────────────────────────────
-// The same trick as the booking page (booking.js): a transparent iOS switch
-// (<input type="checkbox" switch>) laid over each answer and main button.
-// Tapping a switch gives iOS Safari's native haptic tick; its change event
-// then passes the tap on to the answer or button underneath. Android gets a
-// short navigator.vibrate pulse instead. Keyboard use is unchanged: the
-// switches are not focusable and are hidden from assistive technology.
+// Footer buttons use the same trick as the booking page (booking.js): a
+// transparent iOS switch (<input type="checkbox" switch>) laid over the
+// button. Tapping it gives iOS Safari's native haptic tick, and its change
+// event passes the tap on to the button. The footer never scrolls, so this is
+// safe there.
+// Never lay a switch over anything in the scrolling area: iOS reads a drag on
+// it as dragging the toggle, so the screen can't be scrolled from that spot.
+// Taps there click a separate hidden switch instead. Android gets a short
+// navigator.vibrate pulse. Keyboard use is unchanged: the switches are not
+// focusable and are hidden from assistive technology.
 
-function triggerWebHaptic() {
-  if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
-}
-
-function activateHapticHost(host) {
-  if (host instanceof HTMLButtonElement) {
-    if (!host.disabled) host.click();
-    return;
-  }
-  if (host instanceof HTMLAnchorElement) {
-    host.click();
-    return;
-  }
-  // An answer: a label around its radio or checkbox. A tap on the switch does
-  // not reach the label's input, so select it here.
-  host.querySelector('.ka-option__input')?.click();
-}
-
-function attachHapticOverlay(host) {
-  if (host.querySelector(':scope > .ka-haptic')) return;
+function makeHapticSwitch() {
   const input = document.createElement('input');
   input.type = 'checkbox';
   input.setAttribute('switch', '');
-  input.className = 'ka-haptic';
   input.tabIndex = -1;
   input.setAttribute('aria-hidden', 'true');
-  host.appendChild(input);
+  return input;
+}
+
+const supportsSwitch = 'switch' in HTMLInputElement.prototype;
+let hiddenHapticLabel = null;
+
+function triggerTapHaptic() {
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(12);
+    return;
+  }
+  if (!supportsSwitch) return;
+  if (!hiddenHapticLabel) {
+    hiddenHapticLabel = document.createElement('label');
+    hiddenHapticLabel.setAttribute('aria-hidden', 'true');
+    hiddenHapticLabel.style.display = 'none';
+    hiddenHapticLabel.appendChild(makeHapticSwitch());
+    document.body.appendChild(hiddenHapticLabel);
+  }
+  hiddenHapticLabel.click();
+}
+
+function attachHapticOverlay(button) {
+  if (button.querySelector(':scope > .ka-haptic')) return;
+  const input = makeHapticSwitch();
+  input.className = 'ka-haptic';
+  button.appendChild(input);
   input.addEventListener('click', (event) => event.stopPropagation());
   input.addEventListener('change', () => {
-    triggerWebHaptic();
-    activateHapticHost(host);
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
+    if (button.disabled) return;
+    button.click();
   });
 }
 
 function mountHaptics() {
-  for (const root of [screenRoot, footerInner]) {
-    root.querySelectorAll('.ka-option, .ka-button').forEach(attachHapticOverlay);
-  }
+  footerInner.querySelectorAll('.ka-button').forEach(attachHapticOverlay);
 }
+
+// detail is 0 for keyboard and scripted clicks. A tap on an answer's label
+// also clicks its input, so that second click is skipped.
+screenRoot.addEventListener('click', (event) => {
+  if (!event.detail || event.target.closest('.ka-option__input')) return;
+  if (event.target.closest('.ka-option, .ka-button')) triggerTapHaptic();
+});
 
 function toggleShareHelp(button) {
   const panel = document.getElementById(button.getAttribute('aria-controls'));
@@ -1752,9 +1764,6 @@ function handleClick(event) {
       state.schedule.status = 'idle';
       ensureAvailability();
       break;
-    case 'more-dates':
-      loadMoreAvailability();
-      break;
     case 'select-date':
       state.schedule.date = action.dataset.date;
       state.schedule.iso = '';
@@ -1798,6 +1807,8 @@ screenRoot.addEventListener('input', (event) => {
   if (contactInput && contactInput.name in state.contact) {
     state.contact[contactInput.name] = contactInput.value;
     persist();
+    if (!contactErrors()[contactInput.name]) showFieldError(contactInput.name, '');
+    updateFooterCta();
   }
 });
 
@@ -1842,24 +1853,43 @@ function normalizeWebsite(value) {
   }
 }
 
-// Checks the booking fields shown, marks the invalid ones and focuses the
-// first. Returns true when they're all fine.
-function validateBookingFields() {
-  const values = Object.fromEntries(Object.entries(state.contact).map(([key, value]) => [key, String(value || '').trim()]));
-  const errors = { phone: values.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can reach.' : '' };
+function trimmedContact() {
+  return Object.fromEntries(Object.entries(state.contact).map(([key, value]) => [key, String(value || '').trim()]));
+}
+
+// The message for each booking field shown, '' when the field is fine.
+function contactErrors(values = trimmedContact()) {
+  const errors = {};
   if (!leadBooking()) {
     errors.firstName = values.firstName.length < 2 ? 'Enter your first name.' : '';
     errors.email = EMAIL_PATTERN.test(values.email) ? '' : 'Enter a valid email.';
     errors.website = normalizeWebsite(values.website) ? '' : 'Enter your store website.';
   }
+  errors.phone = values.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can reach.' : '';
+  return errors;
+}
+
+function hasContactDetails() {
+  return Object.values(contactErrors()).every((message) => !message);
+}
+
+function showFieldError(name, message) {
+  const error = screenRoot.querySelector(`[data-error-for="${name}"]`);
+  if (error) error.textContent = message;
+  screenRoot.querySelector(`[data-field="${name}"]`)?.classList.toggle('is-invalid', Boolean(message));
+}
+
+// Checks the booking fields shown, marks the invalid ones and focuses the
+// first. Returns true when they're all fine. The first tap on "Add Contact
+// Info" only takes them to the empty fields, without marking those as errors.
+function validateBookingFields() {
+  const values = trimmedContact();
+  const firstAsk = !state.schedule.askedForDetails;
+  state.schedule.askedForDetails = true;
 
   let firstInvalid = null;
-  for (const name of ['firstName', 'email', 'website', 'phone']) {
-    if (!(name in errors)) continue;
-    const message = errors[name];
-    const error = screenRoot.querySelector(`[data-error-for="${name}"]`);
-    if (error) error.textContent = message;
-    screenRoot.querySelector(`[data-field="${name}"]`)?.classList.toggle('is-invalid', Boolean(message));
+  for (const [name, message] of Object.entries(contactErrors(values))) {
+    showFieldError(name, firstAsk && !values[name] ? '' : message);
     if (message && !firstInvalid) firstInvalid = screenRoot.querySelector(`#ka-${name}`);
   }
   if (firstInvalid) {
@@ -1888,26 +1918,11 @@ async function ensureAvailability() {
   state.schedule.status = 'loading';
   updateBooking();
   try {
-    mergeSlots(await fetchAvailability({ fromDay: 0, days: DAYS_PER_FETCH }));
-    state.schedule.daysLoaded = DAYS_PER_FETCH;
+    mergeSlots(await fetchAvailability({ fromDay: 0, days: DAYS_SHOWN }));
     state.schedule.status = 'ready';
   } catch {
     state.schedule.status = 'error';
   }
-  updateBooking();
-}
-
-async function loadMoreAvailability() {
-  if (state.schedule.status === 'loading') return;
-  state.schedule.status = 'loading';
-  updateBooking();
-  try {
-    mergeSlots(await fetchAvailability({ fromDay: state.schedule.daysLoaded, days: DAYS_PER_FETCH }));
-    state.schedule.daysLoaded += DAYS_PER_FETCH;
-  } catch {
-    state.schedule.error = 'We could not load more dates. Try again.';
-  }
-  state.schedule.status = 'ready';
   updateBooking();
 }
 
@@ -1974,7 +1989,7 @@ async function confirmBooking() {
     if (error?.code === 'slot-taken') {
       // The slot was taken: reload the calendar.
       clearAvailabilityCache();
-      state.schedule = { ...state.schedule, status: 'idle', slots: [], daysLoaded: 0, iso: '' };
+      state.schedule = { ...state.schedule, status: 'idle', slots: [], iso: '' };
       ensureAvailability();
       scrollToTimes();
       return;
