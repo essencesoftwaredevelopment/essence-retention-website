@@ -1593,6 +1593,7 @@ button:disabled > .ka-haptic {
     margin-inline: -20px;
     padding: 2px 20px 6px;
     overflow-x: auto;
+    scroll-padding-inline: 20px;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
