@@ -1562,8 +1562,11 @@ button:disabled > .ka-haptic {
 
 /* ========== Schedule ========== */
 
+/* minmax(0, 1fr), not the default auto: an auto column grows to fit the whole
+   row of dates and pushes the screen wider than the phone. */
 .ka-scheduler {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
   margin-top: 28px;
 }
