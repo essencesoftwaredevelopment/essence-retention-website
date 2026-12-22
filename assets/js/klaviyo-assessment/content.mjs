@@ -1104,9 +1104,8 @@ export function missingAreaPage(screenId, answers = {}) {
 }
 
 // ── Screen 11: the execution bottleneck (Q7–Q8) ──────────────────────────────
-// The headline answers the bottleneck. The main visual shows the working
-// model for the current owner; the bottleneck adds one example. Visual types
-// are rendered by assessment.mjs:
+// The headline answers the bottleneck. Under it, only the "We handle" and
+// "You" cards: no other sections. Visual types are rendered by assessment.mjs:
 //   steps   icons in a row joined by a line. you: true marks the brand's step.
 //   tiles   a row of labelled icons, with an optional title.
 //   split   who does what: one panel per side.
@@ -1142,66 +1141,12 @@ export const DIVISION_OF_WORK = {
 };
 
 export const BOTTLENECKS = {
-  time: {
-    title: 'Get your time back. Keep the final say.',
-    example: {
-      type: 'steps',
-      title: 'Your part: a quick approval',
-      items: [
-        { icon: 'pen-tool', label: 'We prepare' },
-        { icon: 'smartphone', label: 'You approve', you: true },
-        { icon: 'send', label: 'We launch' },
-        { icon: 'chart-column', label: 'We report' },
-      ],
-    },
-  },
-  expertise: {
-    title: "You shouldn't need to become a Klaviyo expert.",
-    example: {
-      type: 'steps',
-      title: 'Flows we build and run for you',
-      items: [
-        { icon: 'mail', label: 'Welcome' },
-        { icon: 'shopping-cart', label: 'Cart' },
-        { icon: 'package', label: 'Post-purchase' },
-        { icon: 'repeat', label: 'Win-back' },
-      ],
-    },
-  },
-  execution: {
-    title: 'From priority to live, without the bottleneck.',
-    example: {
-      type: 'steps',
-      title: 'How each piece of work moves',
-      items: [
-        { icon: 'target', label: 'Priority' },
-        { icon: 'pen-tool', label: 'Design' },
-        { icon: 'wrench', label: 'Build' },
-        { icon: 'circle-check', label: 'Approve', you: true },
-        { icon: 'chart-column', label: 'Measure' },
-      ],
-    },
-  },
-  partner: {
-    title: 'Start with an independent view.',
-    example: null,
-  },
-  prioritize: {
-    title: 'Know exactly what to do first.',
-    example: {
-      type: 'tiles',
-      title: 'We rank every opportunity by',
-      items: [
-        { icon: 'trending-up', label: 'Impact' },
-        { icon: 'search', label: 'Evidence' },
-        { icon: 'hourglass', label: 'Effort' },
-      ],
-    },
-  },
-  nothing: {
-    title: 'A strong position. Specialists can add capacity.',
-    example: null,
-  },
+  time: { title: 'Get your time back. Keep the final say.' },
+  expertise: { title: "You shouldn't need to become a Klaviyo expert." },
+  execution: { title: 'From priority to live, without the bottleneck.' },
+  partner: { title: 'Start with an independent view.' },
+  prioritize: { title: 'Know exactly what to do first.' },
+  nothing: { title: 'A strong position. Specialists can add capacity.' },
 };
 
 // Proof: Angel Ruche at the revenue cutoff and above, Linear Bar below it.
@@ -1235,10 +1180,8 @@ export function proofFor(answers = {}) {
 export function executionScreen(answers = {}) {
   const bottleneck = BOTTLENECKS[answers.bottleneck];
   if (!answers.owner || !bottleneck) return null;
-  const visuals = [DIVISION_OF_WORK];
-  if (bottleneck.example) visuals.push(bottleneck.example);
   // No proof on this screen: it read as out of place. Proof stays in the report.
-  return { title: bottleneck.title, visuals };
+  return { title: bottleneck.title, visuals: [DIVISION_OF_WORK] };
 }
 
 // ── The report (all 11 answers) ──────────────────────────────────────────────
@@ -1820,7 +1763,6 @@ export function allIcons() {
   };
   for (const question of Object.values(QUESTIONS)) for (const option of question.options) icons.push(option.icon);
   fromVisual(DIVISION_OF_WORK);
-  Object.values(BOTTLENECKS).forEach((bottleneck) => fromVisual(bottleneck.example));
   MISSING_AREAS.forEach((area) => icons.push(area.icon));
   [...OPPORTUNITY_COPY.atBenchmarkNext, ...SESSION_DELIVERABLES].forEach((item) => icons.push(item.icon));
   icons.push(...Object.values(PRIORITY_ICONS), ...Object.values(FLOW_THEME_ICONS), 'circle-check');
