@@ -37,7 +37,7 @@
 
   <!-- Landing: hero, start buttons and proof. Hidden while the flow is open. -->
   <div class="page-grid ka-landing" id="ka-landing">
-    <header class="site-header site-header--hero">
+    <header class="site-header site-header--hero is-on-dark">
       <a class="site-header__home" href="/" aria-label="ESSENCE Retention home">
         <img class="site-header__logo" src="../assets/images/ESSENCE-Retention.png" alt="ESSENCE Retention logo" />
       </a>
@@ -48,20 +48,18 @@
     </header>
 
     <main>
-      <section class="lp-hero ka-hero" aria-labelledby="ka-hero-title">
+      <section class="lp-hero ka-hero surface-dark" aria-labelledby="ka-hero-title">
         <h1 class="lp-hero__title" id="ka-hero-title">
-          <span class="lp-hero__lead">Get more revenue out of Klaviyo,</span>
-          <span class="lp-hero__rest">without managing it yourself.</span>
+          <span class="lp-hero__lead">Find Out Exactly How Much Revenue</span>
+          <span class="lp-hero__rest">You Can Unlock</span>
         </h1>
-        <p class="ka-hero__subtitle">See your potential Klaviyo revenue opportunity, what could be holding it back, and your personalized growth priorities.</p>
         <div class="lp-hero__actions">
-          <button class="button button--primary button--lg" type="button" data-ka-start="hero"><span data-ka-start-label>Find my Klaviyo growth opportunities</span> <span aria-hidden="true">→</span></button>
-          <a class="button button--link" href="#results">See the results</a>
+          <button class="button button--primary button--lg" type="button" data-ka-start="hero"><span data-ka-start-label>Get Custom Plan <span class="ka-cta-time">(4 minutes)</span></span> <span aria-hidden="true">→</span></button>
         </div>
         <ul class="lp-perks">
-          <li><svg class="lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg><span>Built for Shopify brands generating $100k+ per month</span></li>
-          <li><svg class="lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /><path d="M13 6h8" /><path d="M13 12h8" /><path d="M13 18h8" /></svg><span>Your personalized Klaviyo Revenue Opportunity Report</span></li>
-          <li><svg class="lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><span>No account access required</span></li>
+          <li><svg class="lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /><path d="M13 6h8" /><path d="M13 12h8" /><path d="M13 18h8" /></svg><span>Personalized To Your Store</span></li>
+          <li><svg class="lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><span>No Account Access</span></li>
+          <li><svg class="lp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg><span>Takes Less Than 5 minutes</span></li>
         </ul>
         <div class="lp-partners">
           <img src="../assets/images/klaviyo-partners-white.png" alt="Klaviyo Partner badge" />
@@ -70,6 +68,7 @@
         <noscript>
           <p class="lp-note">The assessment needs JavaScript. You can still <a href="/booking">book a call</a>.</p>
         </noscript>
+        <div class="hero__horizon" aria-hidden="true"></div>
       </section>
 
       <div class="client-logos lp-logos" aria-label="Client logos">
@@ -311,6 +310,11 @@
         <a href="mailto:jacques@essenceretention.com">jacques@essenceretention.com</a>
       </div>
     </footer>
+
+    <!-- Mobile only: slides up once the hero button has scrolled away (assessment.mjs). -->
+    <div class="ka-sticky-cta" id="ka-sticky-cta">
+      <button class="button button--primary button--lg button--block" type="button" data-ka-start="sticky"><span data-ka-start-label>Get Custom Plan <span class="ka-cta-time">(4 minutes)</span></span> <span aria-hidden="true">→</span></button>
+    </div>
   </div>
 
   <!-- Flow: one screen at a time, rendered by assessment.mjs into #ka-screen. -->

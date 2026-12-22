@@ -43,14 +43,150 @@
 
 /* ========== Landing additions ========== */
 
-.ka-hero__subtitle {
-  max-width: 52ch;
-  margin: clamp(20px, 2.5vw, 28px) 0 0;
-  color: var(--muted-foreground);
-  font-size: clamp(1rem, 1.4vw, 1.1875rem);
-  font-weight: 300;
-  line-height: 1.55;
-  text-wrap: pretty;
+/* Less space between the logo and the headline than the shared .lp-hero
+   (clamp(56px, 8vw, 112px)). */
+.ka-hero {
+  margin-top: clamp(24px, 3.5vw, 48px);
+  text-align: center;
+}
+
+/* The homepage hero's backdrop: the ember gradient and grain
+   (.ka-hero::before/::after, shared with .hero in styles.css) bleed up behind
+   the header, and the white horizon arc (.hero__horizon) closes the bottom.
+   The header starts in its on-dark colours (is-on-dark in the markup);
+   site-interactions.js switches them back once it scrolls past the hero. */
+.ka-hero {
+  --arc-h: clamp(44px, 6.5vw, 104px);
+  --arc-glow-room: 260px;
+  position: relative;
+  isolation: isolate;
+  padding-bottom: calc(var(--arc-h) + clamp(56px, 7vw, 96px));
+}
+
+/* Content above the arc's glow. */
+.ka-hero > :not(.hero__horizon) {
+  position: relative;
+  z-index: 1;
+}
+
+.ka-hero .lp-hero__title {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Larger headline on phones than the shared .lp-hero__title (2rem there). */
+@media (max-width: 640px) {
+  .ka-hero .lp-hero__title {
+    font-size: clamp(2.25rem, 10vw, 2.625rem);
+  }
+}
+
+.ka-hero .lp-hero__lead {
+  color: #ffffff;
+}
+
+.ka-hero .lp-perks,
+.ka-hero .lp-note {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ka-hero .lp-perks .lp-icon {
+  color: #fdba74;
+}
+
+.ka-hero .lp-partners img {
+  filter: brightness(0) invert(1);
+  opacity: 0.85;
+}
+
+/* Hero CTA at 1.2x the shared .button--lg (52px tall, 14px 24px, 1rem). */
+.ka-hero .lp-hero__actions .button--lg {
+  gap: 10px;
+  min-height: 62px;
+  padding: 17px 29px;
+  font-size: 1.2rem;
+}
+
+/* "(4 minutes)" in the start CTAs: smaller and lighter than the outcome. */
+.ka-cta-time {
+  font-size: 0.85em;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+/* Centre the hero's rows: buttons, perks, partner badges. */
+.ka-hero .lp-hero__actions,
+.ka-hero .lp-perks,
+.ka-hero .lp-partners {
+  justify-content: center;
+}
+
+/* Stacked on mobile: the list is centred as one block, its rows left-aligned
+   so the icons form a column, and each icon sits on its text's first line. */
+@media (max-width: 768px) {
+  .ka-hero .lp-perks {
+    align-items: flex-start;
+    width: fit-content;
+    max-width: 100%;
+    gap: 10px;
+    margin-inline: auto;
+    font-size: 1.0625rem;
+    text-align: left;
+  }
+
+  .ka-hero .lp-perks li {
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.5;
+  }
+
+  /* Larger on phones than the shared 16px icon. */
+  .ka-hero .lp-perks .lp-icon {
+    width: 20px;
+    height: 20px;
+    margin-top: calc((1.5em - 20px) / 2);
+  }
+}
+
+.ka-hero .lp-note {
+  margin-inline: auto;
+}
+
+/* Mobile sticky CTA (assessment.mjs adds .is-visible). Hidden off-screen and
+   unfocusable (visibility) until then; off entirely above 768px. */
+.ka-sticky-cta {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ka-sticky-cta {
+    display: block;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.88);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform 0.35s var(--ka-ease), visibility 0s linear 0.35s;
+  }
+
+  .ka-sticky-cta.is-visible {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.35s var(--ka-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ka-sticky-cta,
+  .ka-sticky-cta.is-visible {
+    transition: none;
+  }
 }
 
 .ka-final__copy {
@@ -358,8 +494,15 @@ body[data-ka-screen="schedule"] {
   margin-top: 28px;
 }
 
-/* Revenue slider: a large readout over a track that fills to the thumb.
-   --ka-fill (0 to 1) is set by the markup and while dragging. */
+/* Answers under a slider (the popup's "We don't have a popup" and "I'm not
+   sure"), set apart from the scale. */
+.ka-options--slider {
+  margin-top: 36px;
+}
+
+/* Slider questions (revenue, popup sign-up rate): a large readout over a
+   track that fills to the thumb. --ka-fill (0 to 1) is set by the markup and
+   while dragging. */
 .ka-slider {
   --ka-thumb: 30px;
   margin-top: 36px;
@@ -382,6 +525,60 @@ body[data-ka-screen="schedule"] {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
   line-height: 1;
+}
+
+/* The readout's dial (rollValue in assessment.mjs): a changed digit slides
+   in as the old one slides out, up when the value rises, down when it falls. */
+.ka-roll {
+  position: relative;
+  display: inline-block;
+}
+
+.ka-roll__in {
+  display: inline-block;
+  animation: ka-roll-in-up 0.22s var(--ka-ease) both;
+}
+
+.ka-roll__out {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: ka-roll-out-up 0.22s var(--ka-ease) both;
+}
+
+.ka-roll--down .ka-roll__in {
+  animation-name: ka-roll-in-down;
+}
+
+.ka-roll--down .ka-roll__out {
+  animation-name: ka-roll-out-down;
+}
+
+@keyframes ka-roll-in-up {
+  from { opacity: 0; transform: translateY(70%); }
+}
+
+@keyframes ka-roll-out-up {
+  to { opacity: 0; transform: translateY(-70%); }
+}
+
+@keyframes ka-roll-in-down {
+  from { opacity: 0; transform: translateY(-70%); }
+}
+
+@keyframes ka-roll-out-down {
+  to { opacity: 0; transform: translateY(70%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ka-roll__in,
+  .ka-roll__out {
+    animation: none;
+  }
+
+  .ka-roll__out {
+    display: none;
+  }
 }
 
 .ka-slider__per {
@@ -815,9 +1012,11 @@ button:disabled > .ka-haptic {
   gap: 12px;
 }
 
+/* "We handle" gets the extra width: nine items in two columns against the
+   brand's three. */
 @media (min-width: 560px) {
   .ka-split {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   }
 }
 
@@ -837,16 +1036,16 @@ button:disabled > .ka-haptic {
 }
 
 .ka-split__title {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   color: var(--foreground);
-  font-size: 0.8125rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   letter-spacing: 0;
 }
 
 .ka-split__items {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -854,7 +1053,7 @@ button:disabled > .ka-haptic {
 
 .ka-split__panel:not(.is-you) .ka-split__items {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 10px;
+  column-gap: 24px;
 }
 
 @media (max-width: 559px) {
@@ -863,8 +1062,12 @@ button:disabled > .ka-haptic {
   }
 
   .ka-split__item {
-    gap: 10px;
+    gap: 12px;
     font-size: 0.875rem;
+  }
+
+  .ka-split__panel:not(.is-you) .ka-split__items {
+    column-gap: 16px;
   }
 
   .ka-split__icon {
@@ -878,10 +1081,13 @@ button:disabled > .ka-haptic {
   }
 }
 
+/* A solid circle reads as part of its label, so "We handle" gets a wider gap
+   than the brand's bare icons (whose white circle is invisible on the white
+   card) to look equally spaced. */
 .ka-split__item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   color: var(--foreground);
   font-size: 0.9375rem;
   font-weight: 300;
@@ -907,16 +1113,16 @@ button:disabled > .ka-haptic {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   background: var(--background);
   color: var(--foreground);
 }
 
 .ka-split__icon .ka-visual-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .ka-split__panel:not(.is-you) .ka-split__icon {
@@ -2946,12 +3152,13 @@ body[data-ka-screen="report"] .ka-flow__main {
   animation: ka-gap-pop 0.35s var(--ka-ease) calc(0.4s + var(--i) * 70ms) both;
 }
 
-/* The sign-ups they're missing: drawn after the ones they already get,
-   then breathing. */
+/* The sign-ups they're missing: drawn straight on from the ones they
+   already get (--base of them, 70ms apart), one every 90ms with no pause
+   between, then breathing once the last one is in. */
 .ka-compare__signup.is-extra {
   animation:
-    ka-gap-pop 0.35s var(--ka-ease) calc(0.8s + var(--i) * 90ms) both,
-    ka-gap-pulse 2.4s ease-in-out calc(2.2s + var(--i) * 60ms) infinite;
+    ka-gap-pop 0.35s var(--ka-ease) calc(0.4s + var(--base) * 70ms + var(--k) * 90ms) both,
+    ka-gap-pulse 2.4s ease-in-out calc(0.4s + var(--base) * 70ms + var(--extra) * 90ms + 0.6s + var(--k) * 60ms) infinite;
 }
 
 .ka-compare__label {

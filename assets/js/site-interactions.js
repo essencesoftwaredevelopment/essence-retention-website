@@ -3,7 +3,7 @@
   // glass (.is-scrolled), reveals its CTA once the hero CTA has scrolled up
   // behind the bar (.show-cta) and swaps colours over the dark hero (.is-on-dark).
   const header = document.querySelector('.site-header');
-  const hero = document.querySelector('.hero');
+  const hero = document.querySelector('.hero, .ka-hero');
   const heroCta = hero?.querySelector('.hero__actions .button--primary');
   if (!header) return;
 

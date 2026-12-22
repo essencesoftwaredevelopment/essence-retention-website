@@ -33,8 +33,6 @@ import {
   QUESTIONS,
   QUESTION_IDS,
   REPORT_COPY,
-  REVENUE_START,
-  REVENUE_STEPS,
   SCREEN_IDS,
   SESSION_COPY,
   SHARE_HELP,
@@ -57,6 +55,7 @@ import {
   isEstablished,
   isMultiple,
   isSlider,
+  sliderSpec,
   isValidAnswer,
   leadLine,
   leadTier,
@@ -403,6 +402,7 @@ function showLanding({ push = true } = {}) {
   }
   state.mode = 'landing';
   render();
+  queueStickyCta();
 }
 
 function advance() {
@@ -479,6 +479,7 @@ function render({ direction = 'forward', focus = true } = {}) {
 
   if (focus) {
     runCountUps(screenRoot);
+    mountSliderHint();
     flowBody.scrollTo({ top: 0 });
     screenRoot.querySelector('[data-ka-heading]')?.focus({ preventScroll: true });
     track('assessment_step_viewed', { step: state.screen, step_index: index || null });
@@ -496,8 +497,10 @@ function render({ direction = 'forward', focus = true } = {}) {
 function syncStartButtons() {
   startButtons.forEach((button) => {
     const label = button.querySelector('[data-ka-start-label]') || button;
-    if (!button.dataset.kaStartText) button.dataset.kaStartText = label.textContent;
-    label.textContent = hasProgress() ? 'Continue my assessment' : button.dataset.kaStartText;
+    // Kept as HTML so the label's own markup (the CTA's time span) survives.
+    if (!button.dataset.kaStartHtml) button.dataset.kaStartHtml = label.innerHTML;
+    if (hasProgress()) label.textContent = 'Continue my assessment';
+    else label.innerHTML = button.dataset.kaStartHtml;
   });
 }
 
@@ -509,6 +512,8 @@ function heading(text, level = 1, { strong, underline } = {}) {
   let html = escapeHtml(text);
   if (strong) html = html.replace(escapeHtml(strong), (match) => `<strong>${match}</strong>`);
   if (underline) html = html.replace(escapeHtml(underline), (match) => `<span class="ka-underline">${match}</span>`);
+  // A "\n" in the text is a deliberate line break.
+  html = html.replace(/\n/g, '<br />');
   return `<h${level} class="ka-title" data-ka-heading tabindex="-1">${html}</h${level}>`;
 }
 
@@ -596,34 +601,49 @@ function renderShareHelp() {
           </div>`;
 }
 
-// Revenue: a slider over REVENUE_STEPS. It starts with no amount: the thumb
-// rests at REVENUE_START, the readout asks them to move it, and Continue
-// stays disabled until they do. The thumb then moves freely (step="any") for
-// a smooth drag and the amount snaps to the nearest stop; arrow keys move one
-// stop at a time.
-const SLIDER_PROMPT = 'Move the slider';
-
+// Slider questions (revenue, popup sign-up rate): a slider over the stops in
+// sliderSpec. It starts with no answer: the thumb rests at the spec's start,
+// the readout shows the spec's placeholder ("$- per month"), the thumb gives
+// a springy wiggle on arrival, and Continue stays disabled until they
+// do. The thumb then moves freely (step="any") for a smooth drag and the
+// answer snaps to the nearest stop; arrow keys move one stop at a time. Any
+// options the question has (the popup's "We don't have a popup" and "I'm not
+// sure") sit under the slider as single-choice answers: picking one clears
+// the slider, and moving the slider clears them.
 function renderSliderQuestion(id) {
   const question = QUESTIONS[id];
+  const spec = sliderSpec(id);
   const answer = state.answers[id];
-  const set = typeof answer === 'number' && REVENUE_STEPS.includes(answer);
-  const index = REVENUE_STEPS.indexOf(set ? answer : REVENUE_START);
-  const last = REVENUE_STEPS.length - 1;
-  const text = set ? formatRevenue(answer) : SLIDER_PROMPT;
+  const set = typeof answer === 'number' && spec.steps.includes(answer);
+  const index = spec.steps.indexOf(set ? answer : spec.start);
+  const last = spec.steps.length - 1;
+  const text = set ? spec.format(answer) : spec.placeholder;
+  const options = question.options.map((option) => {
+    const checked = answer === option.value;
+    return `
+          <label class="ka-option${option.secondary ? ' ka-option--secondary' : ''}${checked ? ' is-selected' : ''}">
+            <input class="ka-option__input" type="radio" name="${id}" value="${escapeHtml(option.value)}"${checked ? ' checked' : ''} />
+            ${renderIcon(option.icon, 'ka-option__icon')}
+            <span class="ka-option__label">${escapeHtml(option.label)}</span>
+            <span class="ka-option__check" aria-hidden="true"></span>
+          </label>`;
+  }).join('');
   return `
     <form class="ka-question ka-question--slider" id="ka-question-form" data-question="${id}" data-slider novalidate>
       <fieldset class="ka-question__fieldset">
         <legend class="ka-question__legend">${heading(question.title)}</legend>
         ${question.help ? `<p class="ka-question__help">${escapeHtml(question.help)}</p>` : ''}
         <div class="ka-slider${set ? '' : ' is-unset'}" style="--ka-fill:${set ? (index / last).toFixed(4) : 0}">
-          <p class="ka-slider__readout" aria-hidden="true"><output class="ka-slider__value" data-ka-slider-value>${escapeHtml(text)}</output><span class="ka-slider__per">${set ? 'a month' : ''}</span></p>
+          <p class="ka-slider__readout" aria-hidden="true"><output class="ka-slider__value" data-ka-slider-value>${escapeHtml(text)}</output><span class="ka-slider__per">${escapeHtml(spec.per)}</span></p>
           <input class="ka-slider__input" type="range" min="0" max="${last}" step="any" value="${index}"
-            aria-label="Average monthly online store revenue" aria-valuetext="${escapeHtml(set ? `${text} a month` : 'No amount selected')}" data-ka-slider="${id}" />
-          <div class="ka-slider__scale" aria-hidden="true"><span>${escapeHtml(formatRevenue(REVENUE_STEPS[0]))}</span><span>${escapeHtml(formatRevenue(REVENUE_STEPS[last]))}</span></div>
-        </div>
+            aria-label="${escapeHtml(spec.ariaLabel)}" aria-valuetext="${escapeHtml(set ? spec.label(answer) : 'Nothing selected')}" data-ka-slider="${id}" />
+          <div class="ka-slider__scale" aria-hidden="true"><span>${escapeHtml(spec.format(spec.steps[0]))}</span><span>${escapeHtml(spec.format(spec.steps[last]))}</span></div>
+        </div>${options ? `
+        <div class="ka-options ka-options--slider">${options}
+        </div>` : ''}
       </fieldset>
       <div class="ka-actions" data-ka-footer>
-        <button class="button button--primary button--lg ka-button" type="submit" form="ka-question-form"${set ? '' : ' disabled'}>Continue <span aria-hidden="true">→</span></button>
+        <button class="button button--primary button--lg ka-button" type="submit" form="ka-question-form"${isValidAnswer(id, answer) ? '' : ' disabled'}>Continue <span aria-hidden="true">→</span></button>
       </div>
     </form>`;
 }
@@ -631,28 +651,129 @@ function renderSliderQuestion(id) {
 // Show the slider at a position (a fractional stop index while dragging) and
 // record the stop it rounds to.
 function updateSlider(input, position, { snap = false } = {}) {
-  const last = REVENUE_STEPS.length - 1;
+  const questionId = input.dataset.kaSlider;
+  const spec = sliderSpec(questionId);
+  const last = spec.steps.length - 1;
   const clamped = Math.min(last, Math.max(0, position));
   const index = Math.round(clamped);
-  const amount = REVENUE_STEPS[index];
+  const amount = spec.steps[index];
+  const previous = state.answers[questionId];
+  const direction = typeof previous === 'number' && amount < previous ? 'down' : 'up';
   if (snap) input.value = String(index);
   const slider = input.closest('.ka-slider');
   slider.classList.remove('is-unset');
   slider.style.setProperty('--ka-fill', ((snap ? index : clamped) / last).toFixed(4));
-  const text = formatRevenue(amount);
-  const output = slider.querySelector('[data-ka-slider-value]');
-  if (output.textContent !== text) output.textContent = text;
-  const per = slider.querySelector('.ka-slider__per');
-  if (per && !per.textContent) per.textContent = 'a month';
-  input.setAttribute('aria-valuetext', `${text} a month`);
+  const text = spec.format(amount);
+  rollValue(slider.querySelector('[data-ka-slider-value]'), text, direction);
+  input.setAttribute('aria-valuetext', spec.label(amount));
   const submit = footer.querySelector('button[type="submit"]');
   if (submit) submit.disabled = false;
 
-  const questionId = input.dataset.kaSlider;
+  // A rate on the slider replaces an answer picked under it.
+  input.closest('form')?.querySelectorAll('.ka-option').forEach((option) => {
+    const radio = option.querySelector('input');
+    if (radio) radio.checked = false;
+    option.classList.remove('is-selected');
+  });
+
   if (state.answers[questionId] !== amount) {
     state.answers[questionId] = amount;
     persist();
   }
+}
+
+// The slider readout rolls like a dial: each digit that changes slides out as
+// its new digit slides in, upward when the value rises and downward when it
+// falls. Digits that stay the same and the symbols around them ($ , % + <)
+// don't move. Positions match from the right, so $9,000 to $10,000 rolls the
+// 9 to a 0 and brings the 1 in. Coming from the placeholder ("$-"), or with
+// reduced motion, the value is simply set.
+function rollValue(output, text, direction) {
+  const previous = output.dataset.kaValue ?? output.textContent;
+  if (previous === text) return;
+  output.dataset.kaValue = text;
+  const isDigit = (char) => char >= '0' && char <= '9';
+  const from = [...previous];
+  if (reducedMotion.matches || !from.some(isDigit)) {
+    output.textContent = text;
+    return;
+  }
+  const to = [...text];
+  output.replaceChildren(...to.map((char, index) => {
+    const old = from[from.length - (to.length - index)];
+    if (!isDigit(char) || char === old) return document.createTextNode(char);
+    const slot = document.createElement('span');
+    slot.className = `ka-roll ka-roll--${direction}`;
+    const incoming = document.createElement('span');
+    incoming.className = 'ka-roll__in';
+    incoming.textContent = char;
+    slot.append(incoming);
+    if (isDigit(old)) {
+      const outgoing = document.createElement('span');
+      outgoing.className = 'ka-roll__out';
+      outgoing.textContent = old;
+      slot.append(outgoing);
+    }
+    return slot;
+  }));
+}
+
+// An answer picked under the slider: put the slider back to unset.
+function resetSlider(form) {
+  const input = form?.querySelector('[data-ka-slider]');
+  if (!input) return;
+  const spec = sliderSpec(input.dataset.kaSlider);
+  const slider = input.closest('.ka-slider');
+  slider.classList.add('is-unset');
+  slider.style.setProperty('--ka-fill', '0');
+  input.value = String(spec.steps.indexOf(spec.start));
+  input.setAttribute('aria-valuetext', 'Nothing selected');
+  delete input.dataset.kaTracked;
+  const output = slider.querySelector('[data-ka-slider-value]');
+  output.textContent = spec.placeholder;
+  output.dataset.kaValue = spec.placeholder;
+  const submit = footer.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = false;
+}
+
+// On arriving at an unset slider, the thumb swings right and back like a
+// spring, smaller each time, and settles where it rested, to show it can be
+// dragged. Only the thumb moves (input.value): nothing is selected. Touching
+// the slider stops it at once; skipped with reduced motion.
+const HINT_DELAY_MS = 550;
+const HINT_DURATION_MS = 2600;
+
+function mountSliderHint() {
+  const input = screenRoot.querySelector('.ka-slider.is-unset [data-ka-slider]');
+  if (!input || reducedMotion.matches) return;
+  const rest = Number(input.value);
+  const amplitude = Number(input.max) * 0.085;
+  let start;
+  let frame = 0;
+  const stop = (event) => {
+    cancelAnimationFrame(frame);
+    // Arrow keys step from the resting stop, not from mid-swing.
+    if (event?.type === 'keydown') input.value = String(rest);
+    ['pointerdown', 'keydown', 'input'].forEach((type) => input.removeEventListener(type, stop));
+  };
+  ['pointerdown', 'keydown', 'input'].forEach((type) => input.addEventListener(type, stop));
+  const step = (now) => {
+    if (!input.isConnected) return stop();
+    if (start === undefined) start = now + HINT_DELAY_MS;
+    const elapsed = now - start;
+    if (elapsed >= HINT_DURATION_MS) {
+      input.value = String(rest);
+      return stop();
+    }
+    if (elapsed > 0) {
+      const t = elapsed / 1000;
+      // A damped spring: about 0.9 swings a second, fading to nothing by the
+      // end (the decay is matched to the duration).
+      input.value = String(rest + amplitude * Math.exp(-1.8 * t) * Math.sin(2 * Math.PI * 0.9 * t));
+    }
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
 }
 
 function trackSlider(input) {
@@ -1067,6 +1188,7 @@ function renderMissing() {
 // matters. No next step: that's for the report. The visuals are black-and-white line drawings; their
 // animation is CSS (klaviyo-assessment.css, "What's missing pages").
 
+// The "1 of 3" count shows in test mode (?test=true) only, like the step count.
 function renderMissingArea(id) {
   const page = missingAreaPage(id, state.answers);
   if (!page) return '';
@@ -1077,7 +1199,7 @@ function renderMissingArea(id) {
         ${renderIcon(page.icon, 'ka-gap__kicker-icon')}
         <span class="ka-gap__area">${escapeHtml(page.title)}</span>
         <span class="ka-gap__status">${escapeHtml(MISSING_COPY.statusLabels[page.status])}</span>
-        ${page.total > 1 ? `<span class="ka-gap__count">${page.index} of ${page.total}</span>` : ''}
+        ${isTestBooking() && page.total > 1 ? `<span class="ka-gap__count">${page.index} of ${page.total}</span>` : ''}
       </p>
       ${heading(page.headline)}
       <p class="ka-lead">${escapeHtml(page.said)}</p>
@@ -1174,7 +1296,7 @@ function renderDots(visual) {
 }
 
 // Campaigns: four weeks, Monday first. Sends that go out now are solid; the
-// sends 2 a week would add are dashed envelopes that keep pulsing.
+// sends 3 or 4 a week would add are dashed envelopes that keep pulsing.
 function renderCalendar(visual) {
   const icon = { sent: 'mail', missed: 'mail', unknown: 'circle-help' };
   return `
@@ -1188,21 +1310,24 @@ function renderCalendar(visual) {
       </figure>`;
 }
 
-// Popup under 3%: two grids of 100 people, now against the 10% target. Each
-// shows its sign-up count above it; in the target grid the sign-ups they
+// Popup under 10%: two grids of 100 dots, now against the 10% target. Each
+// shows its sign-up count (per 10,000 people, grid.count) above it; in the target grid the sign-ups they
 // already get draw first and the extra ones after, then keep pulsing.
 function renderCompareGrid(grid, { people, columns }) {
   const position = (index) => `cx="${(index % columns) * DOT_PITCH + DOT_PITCH / 2}" cy="${Math.floor(index / columns) * DOT_PITCH + DOT_PITCH / 2}"`;
   const size = columns * DOT_PITCH;
+  // The extra dots carry on straight after the ones they already get: --k
+  // counts from the first extra dot, --base is how many come before it.
+  const base = grid.signups - grid.extra;
   const dots = Array.from({ length: people }, (_, index) => {
     if (index >= grid.signups) return `<circle class="ka-compare__rest" ${position(index)} r="1.6" />`;
-    const extra = index >= grid.signups - grid.extra;
-    return `<circle class="ka-compare__signup${extra ? ' is-extra' : ''}" ${position(index)} r="3.4" style="--i:${index}" />`;
+    const extra = index >= base;
+    return `<circle class="ka-compare__signup${extra ? ' is-extra' : ''}" ${position(index)} r="3.4" style="--i:${index}${extra ? `;--k:${index - base}` : ''}" />`;
   }).join('');
   return `
           <div class="ka-compare__item${grid.target ? ' is-target' : ''}">
-            <p class="ka-compare__count"><span class="ka-compare__number">${grid.signups}</span> sign up</p>
-            <svg class="ka-compare__grid" viewBox="0 0 ${size} ${Math.ceil(people / columns) * DOT_PITCH}" aria-hidden="true" focusable="false">${dots}</svg>
+            <p class="ka-compare__count"><span class="ka-compare__number">${escapeHtml(grid.count)}</span> sign up</p>
+            <svg class="ka-compare__grid" style="--base:${base};--extra:${grid.extra}" viewBox="0 0 ${size} ${Math.ceil(people / columns) * DOT_PITCH}" aria-hidden="true" focusable="false">${dots}</svg>
             <p class="ka-compare__label">${escapeHtml(grid.label)}</p>
           </div>`;
 }
@@ -1546,6 +1671,7 @@ function selectAnswer(questionId, value) {
   form?.querySelectorAll('.ka-option').forEach((option) => {
     option.classList.toggle('is-selected', option.querySelector('input')?.value === value);
   });
+  if (isSlider(questionId)) resetSlider(form);
 
   if (changed) {
     record('answered', { question: questionId, answer: value, answer_label: optionLabel(questionId, value, state.answers) });
@@ -1596,7 +1722,7 @@ screenRoot.addEventListener('pointerdown', (event) => {
 
 // The slider's keys move one stop (or five with Page Up/Down), since the
 // thumb itself has no fixed step. The first key press from the unset
-// position starts at REVENUE_START.
+// position starts at the spec's start.
 const SLIDER_KEYS = {
   ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5,
 };
@@ -1608,7 +1734,7 @@ screenRoot.addEventListener('keydown', (event) => {
     let next = null;
     if (event.key in SLIDER_KEYS) next = current + SLIDER_KEYS[event.key];
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = REVENUE_STEPS.length - 1;
+    else if (event.key === 'End') next = sliderSpec(slider.dataset.kaSlider).steps.length - 1;
     if (next === null) return;
     event.preventDefault();
     updateSlider(slider, next, { snap: true });
@@ -2008,6 +2134,31 @@ startButtons.forEach((button) => {
     show(resumed ? resumeScreen() : SCREEN_IDS[0]);
   });
 });
+
+// Mobile sticky CTA: shown once the hero's button is above the viewport, and
+// hidden again once the final CTA is on screen, so only one shows at a time.
+// CSS keeps it off on wider screens.
+const stickyCta = document.getElementById('ka-sticky-cta');
+const heroStart = document.querySelector('[data-ka-start="hero"]');
+const finalStart = document.querySelector('[data-ka-start="final"]');
+let stickyQueued = false;
+
+function updateStickyCta() {
+  stickyQueued = false;
+  if (!stickyCta || !heroStart) return;
+  const pastHero = heroStart.getBoundingClientRect().bottom < 0;
+  const atFinal = finalStart ? finalStart.getBoundingClientRect().top < window.innerHeight : false;
+  stickyCta.classList.toggle('is-visible', state.mode === 'landing' && pastHero && !atFinal);
+}
+
+function queueStickyCta() {
+  if (stickyQueued) return;
+  stickyQueued = true;
+  requestAnimationFrame(updateStickyCta);
+}
+
+window.addEventListener('scroll', queueStickyCta, { passive: true });
+window.addEventListener('resize', queueStickyCta);
 
 backButton.addEventListener('click', goBack);
 

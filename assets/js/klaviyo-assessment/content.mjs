@@ -23,15 +23,17 @@ export const SCREENS = [
   { id: 'revenue', kind: 'question' },
   { id: 'perception', kind: 'question' },
   { id: 'opportunity', kind: 'value' },
+  // Each area's question is followed straight away by its page, when the area
+  // is missing, has room to grow or wasn't known (isScreenShown). Areas
+  // already in place get no page of their own.
   { id: 'flows', kind: 'question' },
-  { id: 'popup', kind: 'question' },
-  { id: 'campaigns', kind: 'question' },
-  // One page per area that is missing, has room to grow or wasn't known
-  // (isScreenShown). Areas already in place get no page of their own.
   { id: 'missing-flows', kind: 'value', area: 'flows' },
+  { id: 'popup', kind: 'question' },
   { id: 'missing-popup', kind: 'value', area: 'popup' },
+  { id: 'campaigns', kind: 'question' },
   { id: 'missing-campaigns', kind: 'value', area: 'campaigns' },
-  // Only when all three areas are in place: one summary page instead.
+  // Only when all three areas are in place: one summary page instead, once
+  // all three are answered.
   { id: 'missing', kind: 'value' },
   { id: 'owner', kind: 'question' },
   { id: 'bottleneck', kind: 'question' },
@@ -72,7 +74,7 @@ export const SESSION_MINUTES = 30;
 
 // Bumped whenever the questions change: answers saved under another version
 // are dropped (assessment.mjs keys its storage by it).
-export const ASSESSMENT_VERSION = 'v6';
+export const ASSESSMENT_VERSION = 'v7';
 
 // ── Questions ────────────────────────────────────────────────────────────────
 // icon: a Lucide icon name from icons.mjs, shown beside the answer.
@@ -89,9 +91,9 @@ export const QUESTIONS = {
     help: 'A rough figure for the last 30 days is fine.',
     options: [
       { value: 'under-10', label: 'Under 10%', low: 0, high: 0.10, mid: 0.05, icon: 'signal-zero' },
-      { value: '10-20', label: '10% to under 20%', low: 0.10, high: 0.20, mid: 0.15, icon: 'signal-low' },
-      { value: '20-30', label: '20% to under 30%', low: 0.20, high: 0.30, mid: 0.25, icon: 'signal-medium' },
-      { value: '30-35', label: '30% to under 35%', low: 0.30, high: 0.35, mid: 0.325, icon: 'signal-high' },
+      { value: '10-20', label: '10% to 20%', low: 0.10, high: 0.20, mid: 0.15, icon: 'signal-low' },
+      { value: '20-30', label: '20% to 30%', low: 0.20, high: 0.30, mid: 0.25, icon: 'signal-medium' },
+      { value: '30-35', label: '30% to 35%', low: 0.30, high: 0.35, mid: 0.325, icon: 'signal-high' },
       { value: '35-plus', label: '35%+', low: 0.35, high: null, mid: null, icon: 'signal' },
       { value: NOT_SURE, label: "I'm not sure", secondary: true, icon: 'circle-help' },
     ],
@@ -110,8 +112,8 @@ export const QUESTIONS = {
       // tone: the icon's colour, green (happy) through to red.
       { value: 'happy', label: "We're happy with our performance", icon: 'smile', tone: '#16a34a' },
       { value: 'room', label: "It's reasonably good, with room to improve", icon: 'trending-up', tone: '#65a30d' },
-      { value: 'underperforming', label: "We're not getting the results we should", icon: 'minus', tone: '#d97706' },
-      { value: 'stagnated', label: 'It has stagnated or declined', icon: 'frown', tone: '#ea580c' },
+      { value: 'underperforming', label: "We're not getting the results we should", icon: 'frown', tone: '#d97706' },
+      { value: 'stagnated', label: 'It has stagnated or declined', icon: 'trending-down', tone: '#ea580c' },
       { value: 'unknown', label: "We don't really know how it's performing", icon: 'circle-help', tone: '#dc2626' },
     ],
   },
@@ -132,12 +134,12 @@ export const QUESTIONS = {
     ],
   },
   popup: {
-    title: 'What share of people who see your popup sign up?',
+    title: 'What is your average popup sign up rate?',
+    // A slider over POPUP_STEPS (a rate in percent), with these two answers
+    // under it. 10% is ESSENCE's sign-up rate target: at or above it counts
+    // as in place (popupBand).
+    slider: true,
     options: [
-      { value: 'under-3', label: 'Under 3%', icon: 'signal-low' },
-      // 10% is ESSENCE's sign-up rate target: at or above it counts as in place.
-      { value: '3-10', label: '3% to under 10%', icon: 'signal-medium' },
-      { value: '10-plus', label: '10% or more', icon: 'signal-high' },
       { value: 'none', label: "We don't have a popup", icon: 'circle-off' },
       { value: NOT_SURE, label: "I'm not sure", secondary: true, icon: 'circle-help' },
     ],
@@ -145,10 +147,10 @@ export const QUESTIONS = {
   campaigns: {
     title: 'How often do you send email campaigns?',
     options: [
-      { value: '3-plus-week', label: '3 or more a week', icon: 'zap' },
-      { value: '1-2-week', label: '1 or 2 a week', icon: 'calendar' },
-      { value: '2-3-month', label: '2 or 3 a month', icon: 'calendar-range' },
-      { value: 'monthly-or-less', label: 'Once a month or less', icon: 'hourglass' },
+      { value: '3-plus-week', label: '3+ per week', icon: 'zap' },
+      { value: '1-2-week', label: '1-2 per week', icon: 'calendar' },
+      { value: '2-3-month', label: '2-3 per month', icon: 'calendar-range' },
+      { value: 'monthly-or-less', label: 'Once per month or less', icon: 'hourglass' },
       { value: 'none', label: "We don't send campaigns", icon: 'circle-off' },
       { value: NOT_SURE, label: "I'm not sure", secondary: true, icon: 'circle-help' },
     ],
@@ -175,13 +177,12 @@ export const QUESTIONS = {
     ],
   },
   outcome: {
-    title: 'What would make the biggest difference in the next 90 days?',
+    title: 'What would a successful next 90 days with Klaviyo look like for you?',
     options: [
-      { value: 'retention-revenue', label: 'Significantly more retention revenue', icon: 'trending-up' },
-      { value: 'repeat', label: 'More customers buying again', icon: 'repeat' },
-      { value: 'profitability', label: 'Better profitability without more ad spend', icon: 'dollar-sign' },
-      { value: 'reliable-team', label: 'A reliable team owning Klaviyo', icon: 'shield-check' },
-      { value: 'list-value', label: 'More value from our email list', icon: 'mail' },
+      { value: 'retention-revenue', label: 'More revenue without increasing ad spend', icon: 'trending-up' },
+      { value: 'repeat', label: 'More customers coming back to buy again', icon: 'repeat' },
+      { value: 'reliable-team', label: 'A reliable team taking ownership of Klaviyo', icon: 'shield-check' },
+      { value: 'brand-emails', label: 'Consistent, high-quality emails that reflect our brand', icon: 'palette' },
     ],
   },
   urgency: {
@@ -311,19 +312,77 @@ export const REVENUE_MAX = REVENUE_STEPS.at(-1);
 // nothing is selected until they move it.
 export const REVENUE_START = 50_000;
 
+export function formatRevenue(amount) {
+  return `${formatUsd(amount)}${amount >= REVENUE_MAX ? '+' : ''}`;
+}
+
+// The popup slider's stops, as a sign-up rate in percent: under 1% (stored
+// as 0.5), then 1% to 9%, then 10% or more (stored as 10).
+export const POPUP_STEPS = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+export const POPUP_START = 5;
+
+export function formatPopupRate(rate) {
+  if (rate < 1) return '<1%';
+  return rate >= POPUP_STEPS.at(-1) ? `${rate}%+` : `${rate}%`;
+}
+
+// The rate in a sentence: "Under 1%", "About 5%" or "10% or more".
+export function popupRatePhrase(rate) {
+  if (rate < 1) return 'Under 1%';
+  return rate >= POPUP_STEPS.at(-1) ? `${rate}% or more` : `About ${rate}%`;
+}
+
+// Each slider question's stops, resting position (not an answer: nothing is
+// selected until the slider is moved), readout and labels.
+const SLIDERS = {
+  revenue: {
+    steps: REVENUE_STEPS,
+    start: REVENUE_START,
+    format: formatRevenue,
+    // Shown in place of the amount until the slider is moved.
+    placeholder: '$-',
+    per: 'per month',
+    ariaLabel: 'Average monthly online store revenue',
+    label: (amount) => `${formatRevenue(amount)} a month`,
+  },
+  popup: {
+    steps: POPUP_STEPS,
+    start: POPUP_START,
+    format: formatPopupRate,
+    placeholder: '-%',
+    per: 'sign up',
+    ariaLabel: 'Share of people who see your popup and sign up',
+    label: (rate) => popupRatePhrase(rate),
+  },
+};
+
 export function isSlider(questionId) {
   return Boolean(QUESTIONS[questionId]?.slider);
 }
 
-// The nearest slider stop to an amount, or null if it isn't a usable amount.
-export function nearestRevenueStep(amount) {
-  const value = typeof amount === 'string' && amount.trim() !== '' ? Number(amount) : amount;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
-  return REVENUE_STEPS.reduce((best, step) => (Math.abs(step - value) < Math.abs(best - value) ? step : best));
+export function sliderSpec(questionId) {
+  return isSlider(questionId) ? SLIDERS[questionId] || null : null;
 }
 
-export function formatRevenue(amount) {
-  return `${formatUsd(amount)}${amount >= REVENUE_MAX ? '+' : ''}`;
+// The nearest stop to a value, or null if it isn't a usable number.
+export function nearestSliderStep(questionId, amount) {
+  const steps = sliderSpec(questionId)?.steps;
+  const value = typeof amount === 'string' && amount.trim() !== '' ? Number(amount) : amount;
+  if (!steps || typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
+  return steps.reduce((best, step) => (Math.abs(step - value) < Math.abs(best - value) ? step : best));
+}
+
+export function nearestRevenueStep(amount) {
+  return nearestSliderStep('revenue', amount);
+}
+
+// The popup answer's band, which picks the report copy: 'under-3', '3-10' or
+// '10-plus' for a rate, or the answer itself ('none', "I'm not sure", '').
+export function popupBand(answer) {
+  const value = normalizeAnswer('popup', answer);
+  if (typeof value !== 'number') return value;
+  if (value < 3) return 'under-3';
+  return value < POPUP_STEPS.at(-1) ? '3-10' : '10-plus';
 }
 
 export function findOption(questionId, value) {
@@ -342,7 +401,7 @@ function isExclusive(questionId, value) {
 // were picked, for multiple-choice questions (an exclusive answer stands
 // alone), and one known value (or '') for the others.
 export function normalizeAnswer(questionId, value) {
-  if (isSlider(questionId) && !findOption(questionId, value)) return nearestRevenueStep(value) ?? '';
+  if (isSlider(questionId) && !findOption(questionId, value)) return nearestSliderStep(questionId, value) ?? '';
   if (isMultiple(questionId)) {
     const values = [...new Set((Array.isArray(value) ? value : [value]).filter((item) => findOption(questionId, item)))];
     const exclusive = values.filter((item) => isExclusive(questionId, item));
@@ -376,7 +435,7 @@ export function primaryAnswer(questionId, value) {
 // The label a founder saw for an answer. Multiple choice joins the labels in
 // the order of the question; a value alone gives its own label.
 export function optionLabel(questionId, value, answers = {}) {
-  if (isSlider(questionId) && typeof value === 'number') return `${formatRevenue(value)} a month`;
+  if (isSlider(questionId) && typeof value === 'number') return sliderSpec(questionId).label(value);
   if (isMultiple(questionId) && Array.isArray(value)) {
     return QUESTIONS[questionId].options.filter((option) => value.includes(option.value)).map((option) => option.label).join(', ');
   }
@@ -506,8 +565,8 @@ export function unknownShareLine(opportunity) {
 }
 
 // Under the headline figure: the range across their whole share band, so the
-// midpoint basis is visible. "$30K to $50K a month across your 10% to under
-// 20% band", or "Up to $10K..." when the band reaches the average.
+// midpoint basis is visible. "$30K to $50K a month across your 10% to 20%
+// band", or "Up to $10K..." when the band reaches the average.
 export function scenarioRangeLine(opportunity) {
   if (opportunity?.kind !== 'gap') return '';
   const { low, high } = opportunity.monthly;
@@ -647,7 +706,6 @@ const REPEAT_FLOWS = ['post-purchase', 'win-back'];
 const FLOW_PRIORITY = ['abandoned-checkout', 'abandoned-cart', 'welcome', 'browse-abandonment', 'post-purchase', 'win-back', 'site-abandonment'];
 const GOAL_FLOWS = {
   repeat: REPEAT_FLOWS,
-  'list-value': ['welcome'],
 };
 
 // Pairs that overlap: with one live, the other needs checking before it's
@@ -789,8 +847,7 @@ export function popupVisual() {
 const POPUP_OBSERVATIONS = {
   'under-3': {
     status: 'gap',
-    headline: "You're missing opportunities to grow your email list.",
-    said: 'Under 3% of people who see your popup sign up.',
+    headline: "You're losing out on a lot of your traffic.",
     visual: 'popup',
     why: 'More subscribers means more people entering your welcome flow, without needing more website traffic.',
     // No next step on this page.
@@ -798,21 +855,19 @@ const POPUP_OBSERVATIONS = {
   },
   '3-10': {
     status: 'average',
-    headline: 'Your popup is worth testing further.',
-    said: '3% to under 10% of people who see your popup sign up.',
+    headline: 'You could be retargeting more of your lost website visitors.',
     why: 'Every extra sign-up from the same traffic is another person in your welcome flow.',
     next: 'Test the offer, timing, design and targeting against your current popup.',
   },
   '10-plus': {
     status: 'strength',
     headline: 'Your popup is converting well. The next gains come after sign-up.',
-    said: '10% or more of people who see your popup sign up.',
     why: 'A strong sign-up rate only pays off if those subscribers engage and go on to buy.',
     next: 'Look at subscriber quality, welcome flow conversion and list engagement.',
   },
   none: {
     status: 'gap',
-    headline: 'Visitors who leave may not be joining your list.',
+    headline: "Visitors who leave can't be educated over email.",
     said: "You don't have a popup.",
     why: "Without an onsite sign-up, visitors who aren't ready to buy can leave uncaptured, so fewer people reach your welcome flow.",
     next: 'Check whether another sign-up method (an embedded form, a quiz or a checkout opt-in) already does this job, then decide whether to add a popup.',
@@ -835,7 +890,14 @@ const REGULAR_CADENCE = {
 
 const CAMPAIGN_OBSERVATIONS = {
   '3-plus-week': { ...REGULAR_CADENCE, said: 'You send 3 or more campaigns a week.' },
-  '1-2-week': { ...REGULAR_CADENCE, said: 'You send 1 or 2 campaigns a week.' },
+  // Regular, but under the 3 or 4 a week we aim for.
+  '1-2-week': {
+    status: 'average',
+    headline: 'Your list could hear from you more often.',
+    said: 'You send 1 or 2 campaigns a week.',
+    why: 'At 3 or 4 a week, subscribers get more chances to discover products and come back to buy, from the list you already have.',
+    next: 'Build up to 3 or 4 sends a week with a mix of value-led, educational and product emails, watching engagement and deliverability as you go.',
+  },
   '2-3-month': {
     status: 'gap',
     headline: 'Your list is underutilized.',
@@ -871,9 +933,11 @@ const CAMPAIGN_OBSERVATIONS = {
 function areaObservation(id, answers) {
   if (id === 'flows') return flowsObservation(answers);
   if (id === 'popup') {
-    const observation = POPUP_OBSERVATIONS[answers.popup];
+    const rate = normalizeAnswer('popup', answers.popup);
+    const observation = POPUP_OBSERVATIONS[popupBand(rate)];
     if (!observation) return null;
-    return { told: observation.said, ...observation, visual: observation.visual === 'popup' ? popupVisual() : null };
+    const said = observation.said || `${popupRatePhrase(rate)} of people who see your popup sign up.`;
+    return { told: said, ...observation, said, visual: observation.visual === 'popup' ? popupVisual() : null };
   }
   const observation = CAMPAIGN_OBSERVATIONS[answers.campaigns];
   return observation ? { told: observation.said, ...observation } : null;
@@ -882,7 +946,9 @@ function areaObservation(id, answers) {
 export const MISSING_COPY = {
   title: "Here's what you told us, and why it matters.",
   matureTitle: 'Your foundations look strong. Here’s where we’d look next.',
-  statusLabels: { strength: 'In place', average: 'Room to grow', investigate: 'To check', gap: 'Missing' },
+  // 'gap' covers more than absent: a low popup rate or rare campaigns are
+  // there but behind, so the label names the priority, not a lack.
+  statusLabels: { strength: 'In place', average: 'Room to grow', investigate: 'To check', gap: 'Priority' },
   nextLabel: 'Next step',
 };
 
@@ -906,8 +972,8 @@ export function missingObservations(answers = {}) {
 // klaviyo-assessment.css and rendered by assessment.mjs:
 //   journey   every core flow at the customer moment it answers, live or not
 //   dots      1,000 people as dots: who signs up now, and who else would at 10%
-//   compare   under 3%: two grids of 100 people, about 2% against 10%
-//   calendar  four weeks of sends: what goes out now, and what 2 a week adds
+//   compare   under 10%: two grids of 100 people, their rate against 10%
+//   calendar  four weeks of sends: what goes out now, and what 3 or 4 a week adds
 
 // Whether an area gets its own page. Not answered yet counts as yes, so the
 // step count only shrinks as the answers come in.
@@ -974,43 +1040,45 @@ export function journeyVisual(answers = {}) {
 // target.
 export const POPUP_GRID = { people: 1_000, columns: 40 };
 
-// Under 3%: two grids of 100 people side by side, their rate (taken as 2%)
-// against the 10% sign-up rate ESSENCE aims for, so the gap reads head-on.
-export const POPUP_UNDER_3_EXAMPLE = 0.02;
+// Under 10% (the "under 3%" and "room to grow" bands): two grids side by
+// side, their rate against the 10% sign-up rate ESSENCE aims for, so the gap
+// reads head-on. The numbers are per 10,000 people who see the popup; each
+// grid draws 100 dots, so a dot stands for 100 people. Under 1% shows no
+// dots and "<100" (short enough for the big number on a phone).
+export const POPUP_COMPARE = { audience: 10_000, people: 100, columns: 10 };
 
-export function popupCompareVisual() {
-  const people = 100;
-  const now = Math.round(people * POPUP_UNDER_3_EXAMPLE);
+export function popupCompareVisual(rate) {
+  const { audience, people, columns } = POPUP_COMPARE;
+  const now = rate < 1 ? 0 : Math.round(people * rate / 100);
   const target = Math.round(people * POPUP_TARGET);
+  const nowCount = Math.round(audience * rate / 100);
+  const targetCount = Math.round(audience * POPUP_TARGET);
+  const count = (value) => value.toLocaleString('en-US');
+  const nowLabel = rate < 1 ? 'under 1%' : `about ${rate}%`;
   return {
     type: 'compare',
     people,
-    columns: 10,
-    title: `Every ${people} people who see your popup`,
+    columns,
+    title: `Every ${count(audience)} people who see your popup`,
     grids: [
-      { label: `You now, about ${formatPercent(POPUP_UNDER_3_EXAMPLE)}`, signups: now, extra: 0 },
-      { label: `At ${formatPercent(POPUP_TARGET)}, our target`, signups: target, extra: target - now, target: true },
+      { label: `You now, ${nowLabel}`, signups: now, extra: 0, count: rate < 1 ? `<${count(audience / 100)}` : count(nowCount) },
+      { label: `At ${formatPercent(POPUP_TARGET)}, our target`, signups: target, extra: target - now, target: true, count: count(targetCount) },
     ],
-    ariaLabel: `Of every ${people} people who see your popup, about ${now} sign up now. At ${formatPercent(POPUP_TARGET)}, ${target} would.`,
-    note: `Same traffic, ${target / now}x the subscribers.`,
+    ariaLabel: rate < 1
+      ? `Of every ${count(audience)} people who see your popup, fewer than ${count(audience / 100)} sign up now. At ${formatPercent(POPUP_TARGET)}, ${count(targetCount)} would.`
+      : `Of every ${count(audience)} people who see your popup, about ${count(nowCount)} sign up now. At ${formatPercent(POPUP_TARGET)}, ${count(targetCount)} would.`,
   };
 }
 
 export function popupDotsVisual(answers = {}) {
-  if (answers.popup === 'under-3') return popupCompareVisual();
+  const rate = normalizeAnswer('popup', answers.popup);
+  const band = popupBand(rate);
+  if (band === 'under-3' || band === '3-10') return popupCompareVisual(rate);
   const { people } = POPUP_GRID;
   const low = Math.round(people * POPUP_ILLUSTRATION.from);
   const high = Math.round(people * POPUP_ILLUSTRATION.to);
   const at = (share) => formatPercent(share);
-  const mid = Math.round((low + high) / 2);
   const cases = {
-    '3-10': {
-      title: `Every ${people.toLocaleString('en-US')} people who see your popup`,
-      filled: mid,
-      missed: high - mid,
-      filledLabel: `About ${mid} sign up at ${formatPercent(mid / people, 1)}, the middle of your range`,
-      missedLabel: `${high - mid} more would sign up at ${at(POPUP_ILLUSTRATION.to)}`,
-    },
     none: {
       title: `Every ${people.toLocaleString('en-US')} people who visit your site`,
       filled: 0,
@@ -1026,7 +1094,7 @@ export function popupDotsVisual(answers = {}) {
       missedLabel: `${high - low} more at ${at(POPUP_ILLUSTRATION.to)}. Your rate decides which`,
     },
   };
-  const item = cases[answers.popup];
+  const item = cases[band];
   if (!item) return null;
   return {
     type: 'dots',
@@ -1042,16 +1110,23 @@ export function popupDotsVisual(answers = {}) {
   };
 }
 
-// The campaign calendar: four weeks, Monday first, at 2 sends a week (the top
-// of the "1 or 2 a week" answer). The days change from week to week, so it
-// reads like a real calendar rather than a fixed slot (Monday = 0).
-export const CAMPAIGN_CALENDAR = { weeks: 4, sendDays: [[1, 3], [0, 4], [2, 5], [1, 6]], perWeek: 2 };
+// The campaign calendar: four weeks, Monday first, at the 3 or 4 sends a week
+// we aim for (4, 3, 4, 3). The days change from week to week, so it reads
+// like a real calendar rather than a fixed slot (Monday = 0). The labels say
+// "3 or 4 a week", never the month's total.
+export const CAMPAIGN_CALENDAR = { weeks: 4, sendDays: [[0, 2, 4, 5], [1, 3, 6], [0, 2, 3, 5], [1, 4, 6]] };
 
+const CAMPAIGN_TARGET = '3 or 4 a week';
+
+// Their sends now, as days of the four weeks (0 = the first Monday), picked
+// by hand from the send days so they fall irregularly among the suggested
+// ones rather than in a spaced-out pattern.
 const CAMPAIGN_SENDS = {
-  '2-3-month': { sent: 3, sentLabel: '2 or 3 sends a month now', missedLabel: '5 or 6 more at 2 a week' },
-  'monthly-or-less': { sent: 1, sentLabel: 'One send a month or less now', missedLabel: '7 more at 2 a week' },
-  none: { sent: 0, sentLabel: 'No campaigns now', missedLabel: '8 sends a month at 2 a week' },
-  [NOT_SURE]: { sent: 0, unknown: true, sentLabel: 'How many go out now?', missedLabel: '8 sends a month at 2 a week' },
+  '1-2-week': { sentDays: [0, 4, 10, 13, 14, 17, 22, 27], sentLabel: '1 or 2 sends a week now', missedLabel: `More at ${CAMPAIGN_TARGET}` },
+  '2-3-month': { sentDays: [4, 10, 19], sentLabel: '2 or 3 sends a month now', missedLabel: `More at ${CAMPAIGN_TARGET}` },
+  'monthly-or-less': { sentDays: [16], sentLabel: 'One send a month or less now', missedLabel: `More at ${CAMPAIGN_TARGET}` },
+  none: { sentDays: [], sentLabel: 'No campaigns now', missedLabel: `Sends at ${CAMPAIGN_TARGET}` },
+  [NOT_SURE]: { sentDays: [], unknown: true, sentLabel: 'How many go out now?', missedLabel: `Sends at ${CAMPAIGN_TARGET}` },
 };
 
 export function calendarVisual(answers = {}) {
@@ -1060,8 +1135,7 @@ export function calendarVisual(answers = {}) {
   const { weeks, sendDays } = CAMPAIGN_CALENDAR;
   const slots = [];
   for (let week = 0; week < weeks; week += 1) sendDays[week].forEach((day) => slots.push(week * 7 + day));
-  // Their sends, spread across the month on the same days.
-  const sent = Array.from({ length: item.sent }, (_, index) => slots[Math.round((index + 0.5) * slots.length / item.sent - 0.5)]);
+  const sent = item.sentDays;
   const days = Array.from({ length: weeks * 7 }, (_, index) => {
     if (sent.includes(index)) return 'sent';
     if (slots.includes(index)) return item.unknown ? 'unknown' : 'missed';
@@ -1071,7 +1145,7 @@ export function calendarVisual(answers = {}) {
     type: 'calendar',
     weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
     days,
-    // Not sure: the 2-a-week days only, as question marks.
+    // Not sure: the 3-or-4-a-week days only, as question marks.
     legend: item.unknown
       ? [{ kind: 'unknown', label: `${item.missedLabel}. ${item.sentLabel}.` }]
       : [{ kind: 'sent', label: item.sentLabel }, { kind: 'missed', label: item.missedLabel }],
@@ -1141,11 +1215,12 @@ export const DIVISION_OF_WORK = {
 };
 
 export const BOTTLENECKS = {
-  time: { title: 'Get your time back. Keep the final say.' },
+  // \n is a line break in the headline.
+  time: { title: 'Get your time back.\nStay in control.' },
   expertise: { title: "You shouldn't need to become a Klaviyo expert." },
-  execution: { title: 'From priority to live, without the bottleneck.' },
-  partner: { title: 'Start with an independent view.' },
-  prioritize: { title: 'Know exactly what to do first.' },
+  execution: { title: 'From plan to live, without the chaos.' },
+  partner: { title: 'Reliable delivery, every single month.' },
+  prioritize: { title: 'We plan and execute.\nYou just sign off.' },
   nothing: { title: 'A strong position. Specialists can add capacity.' },
 };
 
@@ -1189,9 +1264,8 @@ export function executionScreen(answers = {}) {
 const OUTCOME_HEADLINES = {
   'retention-revenue': 'Build a stronger retention revenue channel',
   repeat: 'Get more customers buying again',
-  profitability: 'Grow retention revenue without more ad spend',
   'reliable-team': 'Put a reliable team in charge of Klaviyo',
-  'list-value': 'Get more value from your email list',
+  'brand-emails': 'Send consistent, on-brand emails',
 };
 
 const OWNER_SUFFIX = {
@@ -1283,7 +1357,7 @@ const POPUP_CANDIDATES = {
   'under-3': {
     key: 'popupLift', weight: 45,
     title: 'Improve subscriber acquisition',
-    detail: 'Your reported popup sign-up rate is under 3%, so examine the offer, targeting, timing and design.',
+    detail: (rate) => `Your reported popup sign-up rate is ${popupRatePhrase(rate).toLowerCase()}, so examine the offer, targeting, timing and design.`,
   },
   none: {
     key: 'popupAdd', weight: 46,
@@ -1298,7 +1372,7 @@ const POPUP_CANDIDATES = {
   '3-10': {
     key: 'popupTest', weight: 20,
     title: 'Test your popup offer and timing',
-    detail: 'You reported a 3% to under 10% sign-up rate. Our target is 10%. Test the offer, timing, design and targeting against your current popup.',
+    detail: (rate) => `You reported a sign-up rate of about ${rate}%. Our target is 10%. Test the offer, timing, design and targeting against your current popup.`,
   },
   '10-plus': {
     key: 'welcomeConversion', weight: 15,
@@ -1330,8 +1404,13 @@ function campaignCandidate(answers) {
         title: 'Check your campaign cadence',
         detail: "You weren't sure how often campaigns go out. Count the last 30 days of sends and their engagement before changing anything.",
       };
-    case '3-plus-week':
     case '1-2-week':
+      return {
+        key: 'campaignFrequency', weight: 30,
+        title: 'Build up to 3 or 4 campaigns a week',
+        detail: `You send ${campaignLabel(answers)}. Add sends with a mix of value-led, educational and product emails, watching engagement and deliverability as you go.`,
+      };
+    case '3-plus-week':
       return {
         key: 'campaignRefine', weight: 18,
         title: 'Make each campaign work harder',
@@ -1357,10 +1436,9 @@ function bottleneckCandidate(answers) {
 
 // How the 90-day goal shifts the weights.
 function goalBoost(candidate, outcome) {
-  const { key, group, theme } = candidate;
+  const { key, theme } = candidate;
   const isFlowBuild = key === 'missingFlows' || key === 'coreFlows';
   const isCampaign = key.startsWith('campaign');
-  const isPopup = key.startsWith('popup') || key === 'welcomeConversion';
   const isTeam = ['handover', 'review', 'roadmap'].includes(key);
   switch (outcome) {
     case 'retention-revenue':
@@ -1368,12 +1446,11 @@ function goalBoost(candidate, outcome) {
     case 'repeat':
       if (key === 'missingFlows') return theme === 'repeat' ? 20 : 5;
       return isCampaign || key === 'tune' ? 10 : 0;
-    case 'profitability':
-      return isFlowBuild ? 10 : key === 'tune' ? 12 : key === 'campaignRefine' ? 10 : 0;
     case 'reliable-team':
       return isTeam ? 40 : 0;
-    case 'list-value':
-      return isPopup || isCampaign ? 15 : group === 'flows' && theme === 'welcome' ? 10 : 0;
+    // Consistent, on-brand emails: the campaign calendar first.
+    case 'brand-emails':
+      return isCampaign ? 20 : key === 'tune' ? 8 : 0;
     default:
       return 0;
   }
@@ -1392,6 +1469,7 @@ const PRIORITY_ICONS = {
   welcomeConversion: 'shopping-bag',
   campaignCalendar: 'calendar-range',
   campaignStart: 'calendar-plus',
+  campaignFrequency: 'calendar-range',
   campaignCheck: 'calendar',
   campaignRefine: 'send',
   review: 'shield-check',
@@ -1407,10 +1485,11 @@ function priorityIcon(item) {
 
 // Every candidate priority, heaviest first.
 function priorityCandidates(answers = {}) {
-  const popup = POPUP_CANDIDATES[answers.popup];
+  const rate = normalizeAnswer('popup', answers.popup);
+  const popup = POPUP_CANDIDATES[popupBand(rate)];
   const candidates = [
     flowCandidate(answers),
-    popup ? { ...popup, basis: 'popup' } : null,
+    popup ? { ...popup, detail: typeof popup.detail === 'function' ? popup.detail(rate) : popup.detail, basis: 'popup' } : null,
     (() => { const item = campaignCandidate(answers); return item ? { ...item, basis: 'campaigns' } : null; })(),
     (() => { const item = bottleneckCandidate(answers); return item ? { ...item, basis: 'bottleneck' } : null; })(),
   ].filter(Boolean);
