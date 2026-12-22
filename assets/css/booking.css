@@ -162,6 +162,16 @@
   line-height: 1.5;
 }
 
+.booking-privacy-note {
+  margin: 24px 0 0;
+}
+
+.booking-privacy-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .booking-fields {
   display: grid;
   gap: 22px;
