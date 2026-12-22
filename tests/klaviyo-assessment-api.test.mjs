@@ -36,7 +36,7 @@ const answers = {
   bottleneck: "partner",
   outcome: "repeat",
   urgency: "asap",
-  intent: "restructure",
+  intent: "support",
 };
 
 // A fetch Response stand-in. body undefined: the server sent something that isn't JSON.

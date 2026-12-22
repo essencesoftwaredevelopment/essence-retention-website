@@ -26,6 +26,12 @@ export const SCREENS = [
   { id: 'flows', kind: 'question' },
   { id: 'popup', kind: 'question' },
   { id: 'campaigns', kind: 'question' },
+  // One page per area that is missing, has room to grow or wasn't known
+  // (isScreenShown). Areas already in place get no page of their own.
+  { id: 'missing-flows', kind: 'value', area: 'flows' },
+  { id: 'missing-popup', kind: 'value', area: 'popup' },
+  { id: 'missing-campaigns', kind: 'value', area: 'campaigns' },
+  // Only when all three areas are in place: one summary page instead.
   { id: 'missing', kind: 'value' },
   { id: 'owner', kind: 'question' },
   { id: 'bottleneck', kind: 'question' },
@@ -43,9 +49,12 @@ export const SCREENS = [
 
 export const SCREEN_IDS = SCREENS.map((screen) => screen.id);
 
-// The counted steps: every screen up to the report, without the email screen.
-const COUNTED_SCREENS = SCREEN_IDS.filter((id) => !['email', 'book', 'booked'].includes(id));
-export const ASSESSMENT_SCREEN_COUNT = COUNTED_SCREENS.length;
+// The area each per-area "what's missing" page covers.
+export const AREA_SCREENS = Object.fromEntries(SCREENS.filter((screen) => screen.area).map((screen) => [screen.id, screen.area]));
+
+// Screens outside the step count: the email screen, booking and the
+// confirmation.
+const UNCOUNTED_SCREENS = ['email', 'book', 'booked'];
 
 // ESSENCE's average Klaviyo-attributed share of store revenue across clients,
 // as confirmed by Jacques for this page.
@@ -63,7 +72,7 @@ export const SESSION_MINUTES = 30;
 
 // Bumped whenever the questions change: answers saved under another version
 // are dropped (assessment.mjs keys its storage by it).
-export const ASSESSMENT_VERSION = 'v5';
+export const ASSESSMENT_VERSION = 'v6';
 
 // ── Questions ────────────────────────────────────────────────────────────────
 // icon: a Lucide icon name from icons.mjs, shown beside the answer.
@@ -126,8 +135,9 @@ export const QUESTIONS = {
     title: 'What share of people who see your popup sign up?',
     options: [
       { value: 'under-3', label: 'Under 3%', icon: 'signal-low' },
-      { value: '3-8', label: '3% to 8%', icon: 'signal-medium' },
-      { value: 'over-8', label: 'Over 8%', icon: 'signal-high' },
+      // 10% is ESSENCE's sign-up rate target: at or above it counts as in place.
+      { value: '3-10', label: '3% to under 10%', icon: 'signal-medium' },
+      { value: '10-plus', label: '10% or more', icon: 'signal-high' },
       { value: 'none', label: "We don't have a popup", icon: 'circle-off' },
       { value: NOT_SURE, label: "I'm not sure", secondary: true, icon: 'circle-help' },
     ],
@@ -189,17 +199,16 @@ export const QUESTIONS = {
   intent: {
     title: 'If we find meaningful opportunities in your Klaviyo setup, how would you ideally address them?',
     options: [
-      { value: 'own', label: 'Have a specialist team take ownership of Klaviyo', icon: 'shield-check' },
-      { value: 'support', label: 'Bring in specialists to support our existing marketing team', icon: 'users' },
-      { value: 'restructure', label: 'Have specialists restructure and improve our current setup', icon: 'wrench' },
-      { value: 'internal', label: 'Implement the recommendations internally', icon: 'hammer' },
-      { value: 'exploring', label: "I'm just exploring my options", secondary: true, icon: 'compass' },
+      { value: 'own', label: 'Have a specialist team manage Klaviyo', icon: 'shield-check' },
+      { value: 'support', label: 'Bring in specialists to support our team', icon: 'users' },
+      { value: 'internal', label: 'Improve it internally', icon: 'hammer' },
+      { value: 'exploring', label: "I'm exploring my options", secondary: true, icon: 'compass' },
     ],
   },
 };
 
 // The intent answers that ask for specialist help.
-export const SPECIALIST_INTENTS = ['own', 'support', 'restructure'];
+export const SPECIALIST_INTENTS = ['own', 'support'];
 
 export const QUESTION_IDS = Object.keys(QUESTIONS);
 
@@ -474,10 +483,8 @@ export function revenueOpportunity(answers = {}) {
 }
 
 export const OPPORTUNITY_COPY = {
-  gapTitle: 'Our partners average 35% of store revenue from Klaviyo.',
-  atBenchmarkTitle: "You're already at or above our 35% client average.",
   // One attribution label everywhere the scenario appears.
-  per: 'Klaviyo-attributed revenue per month',
+  per: 'Klaviyo-attributed revenue',
   currentLabel: 'Estimated current Klaviyo revenue',
   targetLabel: 'At our 35% client average',
   youLabel: 'You',
@@ -519,16 +526,84 @@ export function scenarioNote(opportunity) {
   return `${opportunity.kind === 'gap' ? OPPORTUNITY_COPY.note : OPPORTUNITY_COPY.unknownNote}${base}`;
 }
 
-// One short line under the screen 4 headline, repeating Q3. It never says
-// whether they're right, or whether performance is good or bad. The same
-// lines at 35%+.
-export const PERCEPTION_LEAD = {
-  happy: "You said you're happy with performance.",
-  room: "You said there's room to improve.",
-  underperforming: "You said you're not getting the results you should.",
-  stagnated: 'You said it has stagnated or declined.',
-  unknown: "You said you don't really know how it's performing.",
+// Screen 4's headline: a reply to their Q3 answer, not a repeat of it, for
+// each kind of opportunity. It never changes the numbers (revenueOpportunity
+// ignores Q3), and never calls their performance good or bad.
+export const OPPORTUNITY_HEADLINES = {
+  gap: {
+    happy: "It's working. It could be doing a lot more.",
+    room: "You're right, there's room. Here's how much.",
+    underperforming: "You're right to expect more. Here's how much more.",
+    stagnated: "Here's what's waiting past the plateau.",
+    unknown: "Here's what your Klaviyo could be adding.",
+  },
+  'unknown-share': {
+    happy: "Here's a benchmark to hold that against.",
+    room: "Here's what that room could be worth.",
+    underperforming: "Here's what stronger results could look like.",
+    stagnated: "Here's what a growing Klaviyo channel could look like.",
+    unknown: "Here's a number to start from.",
+  },
+  'at-benchmark': {
+    happy: "You're right to be happy. You're above our 35% client average.",
+    room: "You're above our 35% client average. The room is in what comes next.",
+    underperforming: "By share, you're above our 35% client average. The gap is elsewhere.",
+    stagnated: "You're above our 35% client average. Keeping it there is the work.",
+    unknown: "Good news: you're above our 35% client average.",
+  },
 };
+
+export function opportunityHeadline(opportunity, perception) {
+  const headlines = OPPORTUNITY_HEADLINES[opportunity?.kind];
+  if (!headlines) return '';
+  return headlines[perception] || headlines.unknown;
+}
+
+// Screen 4's figure and its subtitle, by kind. The figure is the monthly
+// difference for a gap, and 35% of their revenue when their share is unknown.
+export const OPPORTUNITY_FIGURE_COPY = {
+  eyebrow: 'Your Estimate',
+  unknownSubtitle: `Monthly Klaviyo-attributed revenue at our ${formatPercent(BENCHMARK_SHARE)} client average.`,
+  disclosure: 'How we calculated this',
+};
+
+// "+$40,000" for a gap, "$70,000" when the share is unknown, '' at 35%+.
+export function opportunityFigure(opportunity) {
+  if (opportunity?.kind === 'gap') return `+${formatUsd(opportunity.example.monthly)}`;
+  if (opportunity?.kind === 'unknown-share') return formatUsd(opportunity.potential);
+  return '';
+}
+
+// What screen 4 keeps behind "How we calculated this": the range, the
+// midpoint, the assumptions and what attribution means. [{ label, text }].
+export function calculationDetails(opportunity) {
+  if (!opportunity || opportunity.kind === 'at-benchmark') return [];
+  const percent = formatPercent(BENCHMARK_SHARE);
+  const isTop = opportunity.revenue.amount >= REVENUE_MAX;
+  const revenue = `${formatUsd(opportunity.revenue.amount)} a month`;
+  const assumptions = `Your total store revenue stays at ${revenue}.${isTop ? ' That is the top of the slider, used as an illustrative base.' : ''}`;
+  const attribution = 'Klaviyo credits a sale to an email or SMS when someone buys within your attribution window after engaging with it. Some of those buyers would have bought anyway, so this is an estimate of attributed revenue, not guaranteed incremental sales.';
+
+  if (opportunity.kind === 'unknown-share') {
+    return [
+      { label: 'The calculation', text: `${percent} of ${revenue}, our client average share of store revenue.` },
+      { label: 'Your current share', text: "You weren't sure of it, so we haven't estimated a gap. We can check it together on the call." },
+      { label: 'Assumptions', text: assumptions },
+      { label: 'Attribution', text: attribution },
+    ];
+  }
+
+  const { example } = opportunity;
+  const band = opportunity.share.label.charAt(0).toLowerCase() + opportunity.share.label.slice(1);
+  const { low, high } = opportunity.monthly;
+  const range = low !== null ? `${formatUsd(low)} to ${formatUsd(high)}` : `Up to ${formatUsd(high)}`;
+  return [
+    { label: 'Range', text: `${range} a month across your ${band} band.` },
+    { label: 'Midpoint', text: `We used ${formatPercent(example.share, 1)}, the middle of your band: about ${formatUsd(example.current)} a month now, against ${formatUsd(example.target)} at our ${percent} client average.` },
+    { label: 'Assumptions', text: assumptions },
+    { label: 'Attribution', text: attribution },
+  ];
+}
 
 export const AT_BENCHMARK_LEAD = 'So the opportunity is in sustaining it. Worth checking next:';
 
@@ -542,8 +617,8 @@ export const AT_BENCHMARK_LEAD = 'So the opportunity is in sustaining it. Worth 
 // or gap. "In place" is about coverage, never a claim about performance.
 // told: how the report repeats it.
 //
-// No popup benchmark is published here: the 3% and 8% bars are an
-// illustration of list growth, not an industry or ESSENCE average.
+// Popup sign-ups are measured against ESSENCE's 10% sign-up rate target
+// (POPUP_TARGET).
 
 export const MISSING_AREAS = [
   { id: 'flows', title: 'Flows', icon: 'workflow' },
@@ -678,6 +753,7 @@ function flowsObservation(answers) {
     said: listSentence('Live', liveLabels),
     visual: flowsVisual(missing),
     why: `Each one reaches customers at a moment of intent your other flows don’t cover.${rest}`,
+    pageWhy: 'Each one reaches customers at a moment of intent your other flows don’t cover.',
     next: [overlapNote(answers), 'Prioritize the journeys that fit your purchase cycle and capture demonstrated intent.'].filter(Boolean).join(' '),
     told: listSentence('Not live yet', missingLabels),
   };
@@ -687,8 +763,12 @@ function listSentence(prefix, labels) {
   return `${prefix}: ${labels.join(', ')}.`;
 }
 
-// The popup illustration: sign-ups per 1,000 popup impressions at 3% and 8%.
-export const POPUP_ILLUSTRATION = { impressions: 1_000, from: 0.03, to: 0.08 };
+// ESSENCE's popup sign-up rate target.
+export const POPUP_TARGET = 0.10;
+
+// The popup illustration: sign-ups per 1,000 popup impressions at 3% and at
+// the 10% target.
+export const POPUP_ILLUSTRATION = { impressions: 1_000, from: 0.03, to: POPUP_TARGET };
 
 export function popupVisual() {
   const { impressions, from, to } = POPUP_ILLUSTRATION;
@@ -702,7 +782,7 @@ export function popupVisual() {
       { label: `At ${formatPercent(to)}`, value: `${high} subscribers`, width: 1, accent: true },
     ],
     ariaLabel: `Sign-ups per ${impressions} popup impressions: ${low} at ${formatPercent(from)}, ${high} at ${formatPercent(to)}`,
-    note: `That's about ${(high / low).toFixed(1)}x as many subscribers from the same number of popup impressions. An illustration, not a forecast.`,
+    note: `That's about ${(high / low).toFixed(1)}x as many subscribers from the same number of popup impressions.`,
   };
 }
 
@@ -713,19 +793,20 @@ const POPUP_OBSERVATIONS = {
     said: 'Under 3% of people who see your popup sign up.',
     visual: 'popup',
     why: 'More subscribers means more people entering your welcome flow, without needing more website traffic.',
-    next: 'Examine the offer, targeting, timing and design, and test one change at a time.',
+    // No next step on this page.
+    next: '',
   },
-  '3-8': {
+  '3-10': {
     status: 'average',
     headline: 'Your popup is worth testing further.',
-    said: '3% to 8% of people who see your popup sign up.',
+    said: '3% to under 10% of people who see your popup sign up.',
     why: 'Every extra sign-up from the same traffic is another person in your welcome flow.',
     next: 'Test the offer, timing, design and targeting against your current popup.',
   },
-  'over-8': {
+  '10-plus': {
     status: 'strength',
     headline: 'Your popup is converting well. The next gains come after sign-up.',
-    said: 'Over 8% of people who see your popup sign up.',
+    said: '10% or more of people who see your popup sign up.',
     why: 'A strong sign-up rate only pays off if those subscribers engage and go on to buy.',
     next: 'Look at subscriber quality, welcome flow conversion and list engagement.',
   },
@@ -757,17 +838,19 @@ const CAMPAIGN_OBSERVATIONS = {
   '1-2-week': { ...REGULAR_CADENCE, said: 'You send 1 or 2 campaigns a week.' },
   '2-3-month': {
     status: 'gap',
-    headline: 'Your list may be underutilized.',
+    headline: 'Your list is underutilized.',
     said: 'You send 2 or 3 campaigns a month.',
     why: 'Two or three campaigns a month gives you relatively few chances to educate customers, introduce products and encourage repeat purchases.',
-    next: "We'd look at your email calendar, engagement and deliverability to set an appropriate cadence.",
+    // No next step on this page.
+    next: '',
   },
   'monthly-or-less': {
     status: 'gap',
-    headline: 'Your list may be underutilized.',
+    headline: 'Your list is underutilized.',
     said: 'You send campaigns once a month or less.',
     why: 'One campaign a month or fewer gives you very few chances to educate customers, introduce products and encourage repeat purchases.',
-    next: "We'd look at your email calendar, engagement and deliverability to set an appropriate cadence.",
+    // No next step on this page.
+    next: '',
   },
   none: {
     status: 'gap',
@@ -812,6 +895,214 @@ export function missingObservations(answers = {}) {
   return { title: mature ? MISSING_COPY.matureTitle : MISSING_COPY.title, mature, observations };
 }
 
+// ── Screens 8a–8c: one page per area that needs attention ────────────────────
+// Flows, popup and campaigns each get their own page when they are missing,
+// have room to grow or weren't known: one point per page, led by a visual
+// that shows what's missing head-on. Areas already in place get no page (the
+// report still lists them); with all three in place, the single summary page
+// ('missing') shows instead.
+//
+// The visuals are black-and-white line drawings, animated by
+// klaviyo-assessment.css and rendered by assessment.mjs:
+//   journey   every core flow at the customer moment it answers, live or not
+//   dots      1,000 people as dots: who signs up now, and who else would at 10%
+//   compare   under 3%: two grids of 100 people, about 2% against 10%
+//   calendar  four weeks of sends: what goes out now, and what 2 a week adds
+
+// Whether an area gets its own page. Not answered yet counts as yes, so the
+// step count only shrinks as the answers come in.
+export function areaNeedsPage(areaId, answers = {}) {
+  const observation = areaObservation(areaId, answers);
+  return observation ? observation.status !== 'strength' : true;
+}
+
+// The answered areas that get a page, in order.
+export function areaPages(answers = {}) {
+  return MISSING_AREAS
+    .filter((area) => areaObservation(area.id, answers) && areaNeedsPage(area.id, answers))
+    .map((area) => area.id);
+}
+
+// The core flows in the order a customer meets them, with the moment each
+// one answers.
+export const JOURNEY = [
+  { value: 'welcome', moment: 'Joins your list' },
+  { value: 'site-abandonment', moment: 'Comes back to the site' },
+  { value: 'browse-abandonment', moment: 'Views a product' },
+  { value: 'abandoned-cart', moment: 'Adds to cart' },
+  { value: 'abandoned-checkout', moment: 'Starts checkout' },
+  { value: 'post-purchase', moment: 'Places an order' },
+  { value: 'win-back', moment: 'Stops buying' },
+];
+
+export const JOURNEY_STATUS = { live: 'Email goes out', missing: 'Nothing sent', unknown: 'Not checked' };
+
+// Every moment in the journey, live or missing. The two most relevant
+// missing flows (the same order as the priorities) say why they matter.
+export function journeyVisual(answers = {}) {
+  const live = normalizeAnswer('flows', answers.flows);
+  if (!live.length) return null;
+  const unknown = live.includes(NOT_SURE);
+  const missing = orderedMissingFlows(answers);
+  const explained = missing.slice(0, 2);
+  const total = JOURNEY.length;
+  const steps = JOURNEY.map(({ value, moment }) => {
+    const status = unknown ? 'unknown' : missing.includes(value) ? 'missing' : 'live';
+    return {
+      value,
+      moment,
+      label: flowLabel(value),
+      status,
+      why: explained.includes(value) ? FLOW_INSIGHTS[value] : '',
+    };
+  });
+  const missingLabels = steps.filter((step) => step.status === 'missing').map((step) => step.label);
+  return {
+    type: 'journey',
+    total,
+    missing: unknown ? null : missing.length,
+    figure: unknown ? `${total}` : `${missing.length} of ${total}`,
+    caption: unknown ? 'customer moments to check for a follow-up' : 'customer moments get no follow-up',
+    steps,
+    ariaLabel: unknown
+      ? `The ${total} customer moments a core flow answers. It's not known which are live.`
+      : `${missing.length} of ${total} customer moments get no follow-up: ${joinLabels(missingLabels)}.`,
+  };
+}
+
+// The popup grid: 1,000 people, sign-ups now and the extra ones at the 10%
+// target.
+export const POPUP_GRID = { people: 1_000, columns: 40 };
+
+// Under 3%: two grids of 100 people side by side, their rate (taken as 2%)
+// against the 10% sign-up rate ESSENCE aims for, so the gap reads head-on.
+export const POPUP_UNDER_3_EXAMPLE = 0.02;
+
+export function popupCompareVisual() {
+  const people = 100;
+  const now = Math.round(people * POPUP_UNDER_3_EXAMPLE);
+  const target = Math.round(people * POPUP_TARGET);
+  return {
+    type: 'compare',
+    people,
+    columns: 10,
+    title: `Every ${people} people who see your popup`,
+    grids: [
+      { label: `You now, about ${formatPercent(POPUP_UNDER_3_EXAMPLE)}`, signups: now, extra: 0 },
+      { label: `At ${formatPercent(POPUP_TARGET)}, our target`, signups: target, extra: target - now, target: true },
+    ],
+    ariaLabel: `Of every ${people} people who see your popup, about ${now} sign up now. At ${formatPercent(POPUP_TARGET)}, ${target} would.`,
+    note: `Same traffic, ${target / now}x the subscribers.`,
+  };
+}
+
+export function popupDotsVisual(answers = {}) {
+  if (answers.popup === 'under-3') return popupCompareVisual();
+  const { people } = POPUP_GRID;
+  const low = Math.round(people * POPUP_ILLUSTRATION.from);
+  const high = Math.round(people * POPUP_ILLUSTRATION.to);
+  const at = (share) => formatPercent(share);
+  const mid = Math.round((low + high) / 2);
+  const cases = {
+    '3-10': {
+      title: `Every ${people.toLocaleString('en-US')} people who see your popup`,
+      filled: mid,
+      missed: high - mid,
+      filledLabel: `About ${mid} sign up at ${formatPercent(mid / people, 1)}, the middle of your range`,
+      missedLabel: `${high - mid} more would sign up at ${at(POPUP_ILLUSTRATION.to)}`,
+    },
+    none: {
+      title: `Every ${people.toLocaleString('en-US')} people who visit your site`,
+      filled: 0,
+      missed: high,
+      filledLabel: 'None join through a popup now',
+      missedLabel: `Up to ${high} could join at a ${at(POPUP_ILLUSTRATION.to)} sign-up rate`,
+    },
+    [NOT_SURE]: {
+      title: `Every ${people.toLocaleString('en-US')} people who see a popup`,
+      filled: low,
+      missed: high - low,
+      filledLabel: `${low} sign up at ${at(POPUP_ILLUSTRATION.from)}`,
+      missedLabel: `${high - low} more at ${at(POPUP_ILLUSTRATION.to)}. Your rate decides which`,
+    },
+  };
+  const item = cases[answers.popup];
+  if (!item) return null;
+  return {
+    type: 'dots',
+    people,
+    columns: POPUP_GRID.columns,
+    ...item,
+    legend: [
+      { kind: 'filled', label: item.filledLabel },
+      { kind: 'missed', label: item.missedLabel },
+      { kind: 'rest', label: 'Leave without signing up' },
+    ],
+    ariaLabel: `${item.title}: ${item.filledLabel.toLowerCase()}; ${item.missedLabel.toLowerCase()}.`,
+  };
+}
+
+// The campaign calendar: four weeks, Monday first, at 2 sends a week (the top
+// of the "1 or 2 a week" answer). The days change from week to week, so it
+// reads like a real calendar rather than a fixed slot (Monday = 0).
+export const CAMPAIGN_CALENDAR = { weeks: 4, sendDays: [[1, 3], [0, 4], [2, 5], [1, 6]], perWeek: 2 };
+
+const CAMPAIGN_SENDS = {
+  '2-3-month': { sent: 3, sentLabel: '2 or 3 sends a month now', missedLabel: '5 or 6 more at 2 a week' },
+  'monthly-or-less': { sent: 1, sentLabel: 'One send a month or less now', missedLabel: '7 more at 2 a week' },
+  none: { sent: 0, sentLabel: 'No campaigns now', missedLabel: '8 sends a month at 2 a week' },
+  [NOT_SURE]: { sent: 0, unknown: true, sentLabel: 'How many go out now?', missedLabel: '8 sends a month at 2 a week' },
+};
+
+export function calendarVisual(answers = {}) {
+  const item = CAMPAIGN_SENDS[answers.campaigns];
+  if (!item) return null;
+  const { weeks, sendDays } = CAMPAIGN_CALENDAR;
+  const slots = [];
+  for (let week = 0; week < weeks; week += 1) sendDays[week].forEach((day) => slots.push(week * 7 + day));
+  // Their sends, spread across the month on the same days.
+  const sent = Array.from({ length: item.sent }, (_, index) => slots[Math.round((index + 0.5) * slots.length / item.sent - 0.5)]);
+  const days = Array.from({ length: weeks * 7 }, (_, index) => {
+    if (sent.includes(index)) return 'sent';
+    if (slots.includes(index)) return item.unknown ? 'unknown' : 'missed';
+    return 'empty';
+  });
+  return {
+    type: 'calendar',
+    weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    days,
+    // Not sure: the 2-a-week days only, as question marks.
+    legend: item.unknown
+      ? [{ kind: 'unknown', label: `${item.missedLabel}. ${item.sentLabel}.` }]
+      : [{ kind: 'sent', label: item.sentLabel }, { kind: 'missed', label: item.missedLabel }],
+    ariaLabel: item.unknown
+      ? `Four weeks of campaigns: ${item.missedLabel}. It's not known how many go out now.`
+      : `Four weeks of campaigns: ${item.sentLabel.toLowerCase()}; ${item.missedLabel.toLowerCase()}.`,
+  };
+}
+
+const AREA_VISUALS = { flows: journeyVisual, popup: popupDotsVisual, campaigns: calendarVisual };
+
+// One area's page: its observation, its visual, and where it sits among the
+// pages shown (index of total).
+export function missingAreaPage(screenId, answers = {}) {
+  const areaId = AREA_SCREENS[screenId];
+  const area = MISSING_AREAS.find((item) => item.id === areaId);
+  const observation = area ? areaObservation(areaId, answers) : null;
+  if (!observation || observation.status === 'strength') return null;
+  const pages = areaPages(answers);
+  return {
+    ...area,
+    ...observation,
+    // The journey shows every missing flow, so the page drops the card's
+    // "Also not live" line.
+    why: observation.pageWhy || observation.why,
+    visual: AREA_VISUALS[areaId](answers),
+    index: pages.indexOf(areaId) + 1,
+    total: pages.length,
+  };
+}
+
 // ── Screen 11: the execution bottleneck (Q7–Q8) ──────────────────────────────
 // The headline answers the bottleneck. The main visual shows the working
 // model for the current owner; the bottleneck adds one example. Visual types
@@ -835,7 +1126,7 @@ export const DIVISION_OF_WORK = {
   type: 'split',
   groups: [
     {
-      title: 'ESSENCE',
+      title: 'We handle',
       items: [
         { icon: 'settings', label: 'Account Audit' },
         { icon: 'users', label: 'Segmentation' },
@@ -1071,12 +1362,12 @@ const POPUP_CANDIDATES = {
     title: 'Check your popup sign-up rate',
     detail: "You weren't sure of the rate. It shows how many visitors reach your welcome flow, so it's worth confirming first.",
   },
-  '3-8': {
+  '3-10': {
     key: 'popupTest', weight: 20,
     title: 'Test your popup offer and timing',
-    detail: 'You reported a 3% to 8% sign-up rate. Test the offer, timing, design and targeting against your current popup.',
+    detail: 'You reported a 3% to under 10% sign-up rate. Our target is 10%. Test the offer, timing, design and targeting against your current popup.',
   },
-  'over-8': {
+  '10-plus': {
     key: 'welcomeConversion', weight: 15,
     title: 'Turn strong sign-ups into first orders',
     detail: 'Your popup converts well. Check subscriber quality and how well your welcome flow converts them.',
@@ -1155,6 +1446,32 @@ function goalBoost(candidate, outcome) {
   }
 }
 
+// The icon beside each priority in the report's compact list. Flow builds
+// take theirs from the journeys they name.
+const PRIORITY_ICONS = {
+  inventory: 'search',
+  coreFlows: 'workflow',
+  tune: 'chart-column',
+  popupLift: 'user-plus',
+  popupAdd: 'user-plus',
+  popupCheck: 'eye',
+  popupTest: 'flask-conical',
+  welcomeConversion: 'shopping-bag',
+  campaignCalendar: 'calendar-range',
+  campaignStart: 'calendar-plus',
+  campaignCheck: 'calendar',
+  campaignRefine: 'send',
+  review: 'shield-check',
+  roadmap: 'list-checks',
+  handover: 'users',
+};
+
+const FLOW_THEME_ICONS = { intent: 'shopping-cart', repeat: 'repeat', welcome: 'mail' };
+
+function priorityIcon(item) {
+  return (item.key === 'missingFlows' && FLOW_THEME_ICONS[item.theme]) || PRIORITY_ICONS[item.key] || 'circle-check';
+}
+
 // Every candidate priority, heaviest first.
 function priorityCandidates(answers = {}) {
   const popup = POPUP_CANDIDATES[answers.popup];
@@ -1167,7 +1484,7 @@ function priorityCandidates(answers = {}) {
   return candidates
     .map((item, index) => ({ item, index, score: item.weight + goalBoost(item, answers.outcome) }))
     .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map(({ item }) => ({ key: item.key, title: item.title, detail: item.detail, basis: item.basis }));
+    .map(({ item }) => ({ key: item.key, title: item.title, detail: item.detail, basis: item.basis, icon: priorityIcon(item) }));
 }
 
 // Up to three ranked priorities, each tied to an answer.
@@ -1195,19 +1512,18 @@ export const SESSION_DELIVERABLES = [
 // One line on how the call helps with their obstacle, or, with no obstacle,
 // with how they'd like to work.
 const BOTTLENECK_PITCH = {
-  time: 'Short on time? We’ll show how ESSENCE could take Klaviyo execution off your plate, with you keeping the final say.',
-  execution: 'We’ll show how ESSENCE would turn agreed priorities into live work on a steady schedule.',
-  expertise: 'We’ll bring the specialist Klaviyo knowledge, so you don’t have to build it in-house.',
-  partner: 'You’ll get an independent view of your current setup and, if it makes sense, what a transition could look like.',
-  prioritize: 'We’ll help you rank what to do first, by impact, evidence and effort.',
+  time: 'Short on time? See how we’d take Klaviyo execution off your plate.',
+  execution: 'See how we’d turn your priorities into live work, on schedule.',
+  expertise: 'Specialist Klaviyo knowledge, without building it in-house.',
+  partner: 'An independent view of your setup, and what a transition could look like.',
+  prioritize: 'We’ll help you rank what to do first.',
 };
 
 const INTENT_PITCH = {
-  own: 'We’ll show what it looks like when a specialist team owns Klaviyo for you.',
-  support: 'We’ll show how specialists could support your existing marketing team.',
-  restructure: 'We’ll outline how we’d restructure and improve your current setup.',
-  internal: 'We’ll point out what your team can implement, and where specialist help would speed it up.',
-  exploring: 'No commitment: a clear view of your options and where to start.',
+  own: 'See what it looks like when specialists own Klaviyo for you.',
+  support: 'See how specialists could support your marketing team.',
+  internal: 'What your team can implement, and where specialists would speed it up.',
+  exploring: 'No commitment: your options and where to start.',
 };
 
 export function sessionPitch(answers = {}) {
@@ -1216,9 +1532,8 @@ export function sessionPitch(answers = {}) {
 
 // The agenda line for how they'd like to work.
 const INTENT_AGENDA = {
-  own: 'What a specialist team owning Klaviyo would cover',
+  own: 'What a specialist team managing Klaviyo would cover',
   support: 'How specialists would support your marketing team',
-  restructure: 'What restructuring your current setup would involve',
   internal: 'What your team can implement first',
   exploring: 'Your options, with no commitment',
 };
@@ -1230,8 +1545,12 @@ export const REPORT_COPY = {
   toldTitle: "What you've told us",
   workingTitle: "What's already in place",
   otherFixesTitle: 'Then',
-  prioritiesNote: 'Based on your answers. These are priorities to validate together, not findings from an account audit.',
-  proofTitle: 'A recent result',
+  // The short call proposition at the end of the report. Its lead line is
+  // the report's pitch (sessionPitch), personal to their obstacle or how
+  // they'd like to work.
+  callTitle: 'Your next step',
+  callMeta: `${SESSION_MINUTES}-minute call. Free, no obligation.`,
+  callFallback: 'We’ll go through your numbers and agree where to start.',
 };
 
 // The report's booking button, from the opportunity: "Review my $40K Klaviyo
@@ -1417,6 +1736,17 @@ export function calendarFileUrl(startIso) {
 // context: { answers, knownLead, booked }. knownLead: a lead link whose
 // lookup worked, so the email screen is skipped.
 
+// Whether a screen is part of this founder's flow at all. The email screen
+// is skipped for a known lead. Each area page shows when its area needs
+// attention (or isn't answered yet); the summary page only when all three
+// areas are answered and in place.
+export function isScreenShown(screenId, { answers = {}, knownLead = false } = {}) {
+  if (screenId === 'email') return !knownLead;
+  if (AREA_SCREENS[screenId]) return areaNeedsPage(AREA_SCREENS[screenId], answers);
+  if (screenId === 'missing') return MISSING_AREAS.every((area) => !areaNeedsPage(area.id, answers));
+  return true;
+}
+
 // Whether a screen can be shown, given what has been answered so far. Used on
 // load (a stored step or a URL hash) and for the browser back/forward buttons.
 // A screen needs every question before it; the confirmation needs a booking.
@@ -1424,9 +1754,9 @@ export function canEnter(screenId, { answers = {}, knownLead = false, booked = f
   const index = SCREEN_IDS.indexOf(screenId);
   if (index < 0) return false;
   if (screenId === 'booked') return booked;
-  if (screenId === 'email' && knownLead) return false;
   const before = SCREEN_IDS.slice(0, index).filter((id) => QUESTIONS[id]);
-  return before.every((id) => isAnswerAllowed(id, answers[id], answers));
+  if (!before.every((id) => isAnswerAllowed(id, answers[id], answers))) return false;
+  return isScreenShown(screenId, { answers, knownLead });
 }
 
 // The furthest screen that can be entered: where a returning visitor resumes.
@@ -1445,7 +1775,7 @@ function stepThrough(screenId, context, delta) {
   for (index += delta; index >= 0 && index < SCREEN_IDS.length; index += delta) {
     const id = SCREEN_IDS[index];
     if (id === 'booked') return null;
-    if (id === 'email' && context.knownLead) continue;
+    if (!isScreenShown(id, context)) continue;
     return id;
   }
   return null;
@@ -1459,19 +1789,34 @@ export function nextScreen(screenId, context = {}) {
   return stepThrough(screenId, context, 1);
 }
 
-// The step number shown in the bar (1 to ASSESSMENT_SCREEN_COUNT), or 0 for
+// The counted steps for these answers: every screen shown up to the report,
+// without the email screen. Area pages not answered yet are counted, so the
+// total only goes down as answers come in.
+function countedScreens(context = {}) {
+  return SCREEN_IDS.filter((id) => !UNCOUNTED_SCREENS.includes(id) && isScreenShown(id, context));
+}
+
+export function assessmentScreenCount(context = {}) {
+  return countedScreens(context).length;
+}
+
+// The most steps anyone sees: all three area pages.
+export const ASSESSMENT_SCREEN_COUNT = assessmentScreenCount();
+
+// The step number shown in the bar (1 to assessmentScreenCount), or 0 for
 // the email, booking and confirmation screens.
-export function stepNumber(screenId) {
-  return COUNTED_SCREENS.indexOf(screenId) + 1;
+export function stepNumber(screenId, context = {}) {
+  return countedScreens(context).indexOf(screenId) + 1;
 }
 
 // Progress through the assessment, 0 to 1. The email screen sits just before
 // the report; booking and the confirmation show a full bar.
-export function progressFor(screenId) {
+export function progressFor(screenId, context = {}) {
   if (screenId === 'book' || screenId === 'booked') return 1;
-  if (screenId === 'email') return (ASSESSMENT_SCREEN_COUNT - 0.5) / ASSESSMENT_SCREEN_COUNT;
-  const step = stepNumber(screenId);
-  return step ? step / ASSESSMENT_SCREEN_COUNT : 0;
+  const count = assessmentScreenCount(context);
+  if (screenId === 'email') return (count - 0.5) / count;
+  const step = stepNumber(screenId, context);
+  return step ? step / count : 0;
 }
 
 // Every icon the flow uses, for the tests.
@@ -1487,6 +1832,7 @@ export function allIcons() {
   Object.values(BOTTLENECKS).forEach((bottleneck) => fromVisual(bottleneck.example));
   MISSING_AREAS.forEach((area) => icons.push(area.icon));
   [...OPPORTUNITY_COPY.atBenchmarkNext, ...SESSION_DELIVERABLES].forEach((item) => icons.push(item.icon));
+  icons.push(...Object.values(PRIORITY_ICONS), ...Object.values(FLOW_THEME_ICONS), 'circle-check');
   icons.push(SHARE_HELP.icon, 'chevron-down', 'clock', 'calendar-plus', 'play');
   return [...new Set(icons)];
 }

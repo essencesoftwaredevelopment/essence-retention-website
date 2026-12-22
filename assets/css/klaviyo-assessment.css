@@ -189,6 +189,7 @@ body[data-ka-screen="schedule"] {
   transition: transform 0.5s var(--ka-ease);
 }
 
+/* Step numbers: test mode only (the element is hidden otherwise). */
 .ka-step-count {
   flex: none;
   min-width: 3.5ch;
@@ -197,6 +198,10 @@ body[data-ka-screen="schedule"] {
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.ka-step-count[hidden] {
+  display: none;
 }
 
 /* Content starts just under the bar (top-aligned), with a small fixed gap
@@ -325,7 +330,6 @@ body[data-ka-screen="schedule"] {
 /* ========== Hairline tables (same look as .plans) ========== */
 
 .ka-options,
-.ka-points,
 .ka-summary {
   display: grid;
   gap: 1px;
@@ -602,45 +606,6 @@ button:disabled > .ka-haptic {
 
 /* ========== Insight screens ========== */
 
-/* Recommendation priorities use the same numbered points. */
-.ka-points {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ka-point {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 22px 24px;
-  background: var(--background);
-}
-
-.ka-point__index {
-  margin-bottom: 6px;
-  color: var(--ka-accent);
-  font-size: 0.75rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.ka-point__title {
-  color: var(--foreground);
-  font-size: 1.0625rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.ka-point__detail {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  font-weight: 300;
-  line-height: 1.5;
-}
-
 /* ========== Value screen visuals ==========
    A headline, then one or more visuals, then a short caption. Visuals build
    in on arrival: lines draw, icons pop in one after another, bars grow and
@@ -846,16 +811,18 @@ button:disabled > .ka-haptic {
   }
 }
 
-/* ESSENCE's side carries the accent; the founder's side stays grey. */
+/* "We handle" sits on grey with black icons; the founder's side is a white
+   card with a soft shadow. */
 .ka-split__panel {
   padding: 20px;
   border-radius: 12px;
-  background: var(--ka-accent-soft);
+  background: var(--muted);
   animation: ka-rise 0.5s var(--ka-ease) 0.1s both;
 }
 
 .ka-split__panel.is-you {
-  background: var(--muted);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
   animation-delay: 0.85s;
 }
 
@@ -943,7 +910,7 @@ button:disabled > .ka-haptic {
 }
 
 .ka-split__panel:not(.is-you) .ka-split__icon {
-  background: var(--ka-accent);
+  background: var(--foreground);
   color: #ffffff;
 }
 
@@ -1151,9 +1118,113 @@ button:disabled > .ka-haptic {
   font-variant-numeric: tabular-nums;
 }
 
+/* Screen 4: one dominant figure, framed as an estimate, then the two
+   horizontal bars (.ka-bars--horizontal) and the "How we calculated this"
+   disclosure. */
+.ka-figure {
+  margin-top: 36px;
+}
+
+.ka-figure__eyebrow {
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ka-figure__amount {
+  font-size: clamp(3.25rem, 15vw, 6rem);
+  animation: ka-rise 0.7s var(--ka-ease) 0.2s both;
+}
+
+/* "/m" after the screen 4 estimate: per month, smaller than the figure. */
+.ka-figure__per {
+  margin-left: 0.06em;
+  font-size: 0.4em;
+  letter-spacing: 0;
+}
+
+.ka-figure__subtitle {
+  margin: 14px auto 0;
+  max-width: 32ch;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.ka-opportunity .ka-bars--horizontal {
+  gap: 12px 14px;
+  margin-top: 36px;
+}
+
+.ka-opportunity .ka-bars--horizontal .ka-bars__track {
+  height: 10px;
+}
+
+.ka-opportunity .ka-bars--horizontal .ka-bars__label,
+.ka-opportunity .ka-bars--horizontal .ka-bars__value {
+  font-size: 0.8125rem;
+}
+
+.ka-disclosure {
+  margin-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.ka-disclosure__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ka-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.ka-disclosure__summary:hover {
+  color: var(--foreground);
+}
+
+.ka-disclosure__chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s var(--ka-ease);
+}
+
+.ka-disclosure[open] .ka-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+.ka-disclosure__body {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+}
+
+.ka-disclosure__item dt {
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ka-disclosure__item dd {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 300;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 /* ========== Value screens: proof ========== */
 
-.ka-session__outcomes,
 .ka-booked__section ul {
   display: grid;
   gap: 10px;
@@ -1162,14 +1233,12 @@ button:disabled > .ka-haptic {
   list-style: none;
 }
 
-.ka-session__outcomes li,
 .ka-booked__section li {
   display: flex;
   align-items: flex-start;
   gap: 12px;
 }
 
-.ka-session__outcomes li::before,
 .ka-booked__section li::before {
   content: "";
   flex: none;
@@ -1419,109 +1488,12 @@ button:disabled > .ka-haptic {
   font-weight: 500;
 }
 
-.ka-plan .ka-point {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  column-gap: 12px;
-  row-gap: 4px;
-  padding: 20px 24px;
-}
-
-.ka-plan .ka-point__index {
-  grid-row: span 2;
-  margin: 2px 0 0;
-}
-
 .ka-next {
   margin: 24px 0 0;
   color: var(--foreground);
   font-size: 1.0625rem;
   font-weight: 300;
   letter-spacing: -0.01em;
-  line-height: 1.5;
-}
-
-/* Booking invitation: the ember panel from .lp-qualify. */
-.ka-session {
-  margin-top: 40px;
-}
-
-.ka-session--book {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(28px, 5vw, 48px);
-  border-radius: 16px;
-  background: linear-gradient(to bottom,
-      #0c0a12 0%,
-      #140d18 40%,
-      #2a1214 62%,
-      #5c1d10 80%,
-      #9a3412 94%,
-      #c2410c 100%);
-  color: #ffffff;
-}
-
-.ka-session--book::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-  opacity: 0.75;
-  mix-blend-mode: overlay;
-}
-
-.ka-session--none {
-  padding-top: 20px;
-  border-top: 1px solid var(--ka-hairline);
-}
-
-.ka-session__title {
-  margin: 0;
-  color: inherit;
-  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
-  font-weight: 300;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-}
-
-.ka-session__lead {
-  margin: 10px 0 0;
-  color: var(--muted-foreground);
-  font-size: 1rem;
-  font-weight: 300;
-  line-height: 1.55;
-}
-
-.ka-session__outcomes {
-  margin-top: 24px;
-  color: var(--foreground);
-  font-size: 0.9375rem;
-  font-weight: 300;
-  line-height: 1.45;
-}
-
-.ka-session--book .ka-session__lead {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.ka-session--book .ka-session__outcomes {
-  color: #ffffff;
-}
-
-.ka-session--book .ka-session__outcomes li::before {
-  border-color: var(--ka-accent-light);
-}
-
-/* What the call is and isn't: small print above the button. */
-.ka-session__offer {
-  margin: 20px 0 0;
-  color: rgba(255, 255, 255, 0.64);
-  font-size: 0.8125rem;
-  font-weight: 300;
   line-height: 1.5;
 }
 
@@ -2042,18 +2014,17 @@ button:disabled > .ka-haptic {
 
 /* Report */
 .ka-report__section {
-  margin-top: 36px;
-  padding-top: 24px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--ka-hairline);
 }
 
 .ka-report__title {
-  margin: 0 0 18px;
-  color: var(--foreground);
-  font-size: clamp(1.5rem, 4vw, 2rem);
-  font-weight: 300;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 /* Scroll reveal (assessment.mjs mountReveal): sections fade up as they enter
@@ -2090,58 +2061,6 @@ button:disabled > .ka-haptic {
   transform: none;
 }
 
-.ka-report__subtitle {
-  margin: 20px 0 10px;
-  color: var(--muted-foreground);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.ka-report__list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--foreground);
-  font-size: 0.9375rem;
-  font-weight: 300;
-  line-height: 1.45;
-}
-
-.ka-report__list li {
-  position: relative;
-  padding-left: 18px;
-}
-
-.ka-report__list li::before {
-  content: "";
-  position: absolute;
-  top: 0.55em;
-  left: 2px;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--ka-accent);
-}
-
-.ka-report__list.is-working li::before {
-  background: #16a34a;
-}
-
-.ka-report__support {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 0.9375rem;
-  font-weight: 300;
-  line-height: 1.5;
-}
-
-.ka-report__support strong {
-  color: var(--foreground);
-  font-weight: 500;
-}
-
 .ka-report .ka-scenario__hero {
   margin-top: 0;
   text-align: left;
@@ -2151,12 +2070,13 @@ button:disabled > .ka-haptic {
   justify-content: flex-start;
 }
 
-/* In the report the bars run horizontally: label, bar, value on one row.
+/* On screen 4 (.ka-bars--horizontal) the bars run horizontally: label, bar,
+   value on one row.
    The rows share one grid (display: contents) so both tracks are the same
    length and the bars compare directly; dense flow keeps each row's three
    cells together whatever their order in the markup. Width comes from
    --ka-bar (0 to 1). */
-.ka-report .ka-bars {
+.ka-bars--horizontal {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   grid-auto-flow: row dense;
@@ -2167,24 +2087,24 @@ button:disabled > .ka-haptic {
   margin-top: 28px;
 }
 
-.ka-report .ka-bars__row {
+.ka-bars--horizontal .ka-bars__row {
   display: contents;
 }
 
-.ka-report .ka-bars__label {
+.ka-bars--horizontal .ka-bars__label {
   grid-column: 1;
   max-width: 9.5em;
   text-align: left;
 }
 
-.ka-report .ka-bars__track {
+.ka-bars--horizontal .ka-bars__track {
   grid-column: 2;
   display: block;
   width: 100%;
   height: 14px;
 }
 
-.ka-report .ka-bars__bar {
+.ka-bars--horizontal .ka-bars__bar {
   width: calc(var(--ka-bar, 1) * 100%);
   min-width: 6px;
   height: 100%;
@@ -2194,32 +2114,13 @@ button:disabled > .ka-haptic {
   animation-name: ka-draw;
 }
 
-.ka-report .ka-bars__value {
+.ka-bars--horizontal .ka-bars__value {
   grid-column: 3;
   flex-direction: row-reverse;
   justify-content: flex-start;
   align-items: center;
   gap: 6px;
   text-align: left;
-}
-
-/* Session panel: length, title, agenda, button. */
-.ka-session__meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-  color: var(--muted-foreground);
-  font-size: 0.8125rem;
-}
-
-.ka-session--book .ka-session__meta {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.ka-session__meta-icon {
-  width: 16px;
-  height: 16px;
 }
 
 .ka-agenda {
@@ -2252,14 +2153,6 @@ button:disabled > .ka-haptic {
   font-weight: 300;
 }
 
-.ka-session--book .ka-agenda__label {
-  color: var(--ka-accent-light);
-}
-
-.ka-session--book .ka-agenda__text {
-  color: #ffffff;
-}
-
 .ka-booked__prep {
   margin: 24px 0 0;
   color: var(--muted-foreground);
@@ -2276,7 +2169,8 @@ button:disabled > .ka-haptic {
 @media (prefers-reduced-motion: reduce) {
   .ka-share-help,
   .ka-share-help__figure,
-  .ka-option__chevron {
+  .ka-option__chevron,
+  .ka-disclosure__chevron {
     transition: none;
   }
 
@@ -2293,6 +2187,7 @@ button:disabled > .ka-haptic {
   .ka-bars__bar,
   .ka-observation,
   .ka-scenario__annual,
+  .ka-figure__amount,
   .ka-proof,
   .ka-shift__bar,
   .ka-booked__badge,
@@ -2418,11 +2313,753 @@ button:disabled > .ka-haptic {
   margin-left: 4px;
 }
 
-/* Under the first priority: these are hypotheses, not audit findings. */
-.ka-report__note {
+/* The report: a short summary, wider on desktop (one column), meant to fit
+   one desktop viewport. */
+body[data-ka-screen="report"] {
+  --ka-width: 800px;
+}
+
+body[data-ka-screen="report"] .ka-flow__main {
+  padding-bottom: 32px;
+}
+
+.ka-report .ka-kicker {
+  margin-bottom: 14px;
+}
+
+.ka-report .ka-visual {
+  margin-top: 0;
+}
+
+.ka-report .ka-visual + .ka-visual {
+  margin-top: 20px;
+}
+
+.ka-report .ka-scenario__per {
+  margin-top: 8px;
+}
+
+/* The annualized figure, directly under the monthly one. */
+.ka-report .ka-scenario__annual {
+  justify-content: flex-start;
+  margin: 10px 0 0;
+  padding: 0;
+  background: none;
+  font-size: 1.0625rem;
+  animation-delay: 0.3s;
+}
+
+.ka-report .ka-scenario__annual strong {
+  font-weight: 500;
+}
+
+/* The three priorities: icon and short label, as a hairline list. Three
+   columns on desktop. */
+.ka-priorities {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ka-hairline);
+  box-shadow: 0 0 0 1px var(--ka-hairline);
+  list-style: none;
+}
+
+.ka-priority {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.ka-priority__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--ka-accent-ink);
+}
+
+.ka-priority__icon .ka-visual-icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 720px) {
+  .ka-priorities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ka-priority {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+  }
+}
+
+/* The call proposition: their pitch line, the call's length and terms, and
+   its booking button. Desktop: side by side, and the footer is hidden so
+   the button isn't shown twice. Phones: stacked, with a full-width button,
+   and the fixed footer's button stays too. The background is the ember gradient
+   and grain from .lp-qualify; .surface-dark makes the button white. */
+.ka-call {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 24px 28px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(to bottom,
+      #0c0a12 0%,
+      #140d18 40%,
+      #2a1214 62%,
+      #5c1d10 80%,
+      #9a3412 94%,
+      #c2410c 100%);
+  color: #ffffff;
+}
+
+.ka-call::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  opacity: 0.75;
+  mix-blend-mode: overlay;
+}
+
+.ka-call__title {
+  margin: 0 0 4px;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ka-call__lead {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.ka-call__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8125rem;
+  font-weight: 300;
+}
+
+.ka-call__meta-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ka-call__actions {
+  flex: none;
+  margin-top: 0;
+}
+
+@media (min-width: 641px) {
+  .ka-call {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  body[data-ka-screen="report"] .ka-flow__footer {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ka-call__actions .ka-button {
+    width: 100%;
+  }
+}
+
+/* ========== What's missing pages (screens 8a–8c) ==========
+   One area per page: flows, popup or campaigns. Each page leads with a fine
+   black line drawing of what's missing (assessment.mjs: renderJourney,
+   renderDots, renderCalendar). No accent colour: ink on white, greys for
+   what is in place. Everything draws in once when the page opens; after that
+   only the gaps keep moving (a ripple, a slow pulse), so the eye lands on
+   what's missing. */
+
+.ka-gap {
+  --ka-ink: var(--foreground);
+  --ka-faint: color-mix(in oklch, var(--foreground) 22%, transparent);
+  --ka-step: 110ms;
+}
+
+.ka-gap__kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ka-gap__kicker-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.ka-gap__status {
+  padding: 1px 9px;
+  border: 1px solid var(--ka-ink);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ka-gap[data-status="gap"] .ka-gap__status {
+  background: var(--ka-ink);
+  color: var(--background);
+}
+
+.ka-gap__count {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.ka-gap__why {
+  max-width: 60ch;
+  margin: 32px 0 0;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.ka-gap__note {
   margin: 12px 0 0;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
   font-weight: 300;
-  line-height: 1.5;
+  line-height: 1.45;
+}
+
+.ka-gap .ka-visual {
+  margin: 32px 0 0;
+}
+
+/* Legend: a swatch drawn from data-kind, then the label. */
+.ka-legend {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.ka-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ka-legend__swatch {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.ka-legend__item[data-kind="filled"] .ka-legend__swatch,
+.ka-legend__item[data-kind="sent"] .ka-legend__swatch {
+  background: var(--ka-ink);
+}
+
+.ka-legend__item[data-kind="missed"] .ka-legend__swatch {
+  border: 1px solid var(--ka-ink);
+}
+
+.ka-legend__item[data-kind="rest"] .ka-legend__swatch::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ka-faint);
+}
+
+.ka-cal .ka-legend__swatch {
+  border-radius: 3px;
+}
+
+.ka-cal .ka-legend__item[data-kind="missed"] .ka-legend__swatch,
+.ka-cal .ka-legend__item[data-kind="unknown"] .ka-legend__swatch {
+  border: 1px dashed var(--ka-ink);
+}
+
+/* ---- Flows: the journey ---- */
+
+.ka-journey__summary {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 28px;
+}
+
+.ka-journey__figure {
+  color: var(--foreground);
+  font-size: clamp(2.75rem, 9vw, 3.75rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ka-journey__caption {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 300;
+}
+
+/* Seven segments, one per moment: solid where a flow is live, dashed and
+   pulsing where it isn't. */
+.ka-journey__meter {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.ka-journey__seg {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ka-ink);
+  transform-origin: left;
+  animation: ka-draw 0.45s var(--ka-ease) calc(0.15s + var(--i) * 60ms) both;
+}
+
+.ka-journey__seg[data-status="missing"],
+.ka-journey__seg[data-status="unknown"] {
+  border: 1px dashed var(--ka-ink);
+  background: none;
+  animation:
+    ka-draw 0.45s var(--ka-ease) calc(0.15s + var(--i) * 60ms) both,
+    ka-gap-pulse 2.4s ease-in-out calc(1.4s + var(--i) * 80ms) infinite;
+}
+
+.ka-journey__steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-journey__step {
+  --ka-node: 24px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ka-node) minmax(0, 1fr) auto;
+  column-gap: 14px;
+  align-items: start;
+  padding-bottom: 22px;
+}
+
+.ka-journey__step:last-child {
+  padding-bottom: 0;
+}
+
+/* The customer's path: a fine line from this moment down to the next. */
+.ka-journey__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: var(--ka-node);
+  bottom: 0;
+  left: calc(var(--ka-node) / 2 - 0.5px);
+  width: 1px;
+  background: var(--ka-ink);
+  transform-origin: top;
+  animation: ka-grow 0.3s linear calc(0.12s + var(--i) * var(--ka-step)) both;
+}
+
+.ka-journey__node {
+  position: relative;
+  display: block;
+  width: var(--ka-node);
+  height: var(--ka-node);
+  animation: ka-gap-pop 0.4s var(--ka-ease) calc(var(--i) * var(--ka-step)) both;
+}
+
+.ka-journey__mark {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ka-journey__disc {
+  fill: var(--ka-ink);
+}
+
+.ka-journey__tick-mark {
+  fill: none;
+  stroke: var(--background);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  animation: ka-gap-tick 0.35s var(--ka-ease) calc(0.25s + var(--i) * var(--ka-step)) forwards;
+}
+
+/* A missing flow: a dashed ring that turns slowly and keeps sending out a
+   ripple nobody answers. */
+.ka-journey__ring {
+  fill: var(--background);
+  stroke: var(--ka-ink);
+  stroke-width: 1.1;
+  stroke-dasharray: 2.2 2.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ka-gap-spin 14s linear infinite;
+}
+
+.ka-journey__question {
+  fill: none;
+  stroke: var(--ka-ink);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ka-journey__ripple {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ka-ink);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ka-gap-ripple 2.6s var(--ka-ease) calc(0.9s + var(--i) * var(--ka-step)) infinite;
+}
+
+.ka-journey__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  animation: ka-fade 0.4s ease calc(0.08s + var(--i) * var(--ka-step)) both;
+}
+
+.ka-journey__moment {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Live flows step back; missing ones are what you read. */
+.ka-journey__flow {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.ka-journey__step[data-status="missing"] .ka-journey__flow,
+.ka-journey__step[data-status="unknown"] .ka-journey__flow {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ka-journey__why {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 300;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.ka-journey__out {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  min-width: 78px;
+  animation: ka-fade 0.4s ease calc(0.2s + var(--i) * var(--ka-step)) both;
+}
+
+.ka-journey__mail {
+  display: block;
+  width: 22px;
+  height: 22px;
+  color: var(--ka-ink);
+}
+
+/* Live: the email goes out at its moment. */
+.ka-journey__step[data-status="live"] .ka-journey__mail {
+  animation: ka-gap-send 0.55s var(--ka-ease) calc(0.3s + var(--i) * var(--ka-step)) both;
+}
+
+/* Missing: an empty, dashed envelope that fades in and out. */
+.ka-journey__step[data-status="missing"] .ka-journey__mail > * {
+  stroke-dasharray: 2 2.2;
+}
+
+.ka-journey__step[data-status="missing"] .ka-journey__mail,
+.ka-journey__step[data-status="unknown"] .ka-journey__mail {
+  animation: ka-gap-pulse 2.4s ease-in-out calc(1s + var(--i) * 90ms) infinite;
+}
+
+.ka-journey__state {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.ka-journey__step[data-status="missing"] .ka-journey__state {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* ---- Popup: 1,000 people ---- */
+
+.ka-dots__grid {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--ka-ink);
+}
+
+.ka-dots__rest {
+  opacity: 0.22;
+  animation: ka-fade 0.6s ease both;
+}
+
+.ka-dots__filled {
+  fill: var(--ka-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ka-gap-pop 0.3s var(--ka-ease) calc(0.35s + var(--i) * 16ms) both;
+}
+
+/* The sign-ups missed: a ring around each faint dot, drawn after the
+   sign-ups, then breathing. */
+.ka-dots__missed {
+  fill: none;
+  stroke: var(--ka-ink);
+  stroke-width: 0.9;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    ka-gap-pop 0.3s var(--ka-ease) calc(0.55s + var(--ka-filled, 0) * 16ms + var(--i) * 16ms) both,
+    ka-gap-pulse 2.2s ease-in-out calc(2s + var(--i) * 35ms) infinite;
+}
+
+/* ---- Popup under 3%: now against the 10% target, two grids of 100 ---- */
+
+.ka-compare__grids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: clamp(20px, 6vw, 48px);
+}
+
+.ka-compare__item {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.ka-compare__count {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 300;
+}
+
+.ka-compare__number {
+  margin-right: 4px;
+  color: var(--foreground);
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ka-compare__grid {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--ka-ink);
+}
+
+.ka-compare__rest {
+  fill: var(--ka-faint);
+  animation: ka-fade 0.5s ease both;
+}
+
+.ka-compare__signup {
+  fill: var(--ka-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ka-gap-pop 0.35s var(--ka-ease) calc(0.4s + var(--i) * 70ms) both;
+}
+
+/* The sign-ups they're missing: drawn after the ones they already get,
+   then breathing. */
+.ka-compare__signup.is-extra {
+  animation:
+    ka-gap-pop 0.35s var(--ka-ease) calc(0.8s + var(--i) * 90ms) both,
+    ka-gap-pulse 2.4s ease-in-out calc(2.2s + var(--i) * 60ms) infinite;
+}
+
+.ka-compare__label {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+.ka-compare__item.is-target .ka-compare__label {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* ---- Campaigns: four weeks ---- */
+
+.ka-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 420px;
+}
+
+.ka-cal__weekday {
+  padding-bottom: 2px;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+.ka-cal__day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--ka-hairline);
+  border-radius: 8px;
+  animation: ka-fade 0.3s ease calc(var(--i) * 12ms) both;
+}
+
+.ka-cal__icon {
+  display: block;
+  width: 48%;
+  height: 48%;
+  max-width: 22px;
+  max-height: 22px;
+}
+
+.ka-cal__day[data-kind="sent"] {
+  border-color: var(--ka-ink);
+  background: var(--ka-ink);
+  color: var(--background);
+  animation: ka-gap-pop 0.4s var(--ka-ease) calc(0.4s + var(--i) * 12ms) both;
+}
+
+.ka-cal__day[data-kind="missed"],
+.ka-cal__day[data-kind="unknown"] {
+  border: 1px dashed var(--ka-ink);
+  color: var(--ka-ink);
+  animation:
+    ka-fade 0.3s ease calc(0.65s + var(--i) * 12ms) both,
+    ka-gap-pulse 2.4s ease-in-out calc(1.5s + var(--i) * 30ms) infinite;
+}
+
+.ka-cal__day[data-kind="missed"] .ka-cal__icon > * {
+  stroke-dasharray: 2 2.2;
+}
+
+/* ---- Keyframes ---- */
+
+@keyframes ka-gap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes ka-gap-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ka-gap-send {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes ka-gap-pulse {
+  50% {
+    opacity: 0.28;
+  }
+}
+
+@keyframes ka-gap-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes ka-gap-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion: the finished drawing, still. */
+@media (prefers-reduced-motion: reduce) {
+  .ka-gap *,
+  .ka-gap *::before {
+    animation: none !important;
+  }
+
+  .ka-journey__tick-mark {
+    stroke-dashoffset: 0;
+  }
 }

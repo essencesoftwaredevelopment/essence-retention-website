@@ -20,15 +20,16 @@
 
 import posthog from 'posthog-js';
 import {
-  ASSESSMENT_SCREEN_COUNT,
+  AREA_SCREENS,
   ASSESSMENT_VERSION,
   AT_BENCHMARK_LEAD,
   BOOKED_COPY,
   BENCHMARK_SHARE,
   EMAIL_COPY,
+  JOURNEY_STATUS,
   MISSING_COPY,
   OPPORTUNITY_COPY,
-  PERCEPTION_LEAD,
+  OPPORTUNITY_FIGURE_COPY,
   QUESTIONS,
   QUESTION_IDS,
   REPORT_COPY,
@@ -38,9 +39,11 @@ import {
   SESSION_COPY,
   SHARE_HELP,
   answerSummary,
+  assessmentScreenCount,
   assessmentSnapshot,
   bookingRoute,
   buildReport,
+  calculationDetails,
   calendarFileUrl,
   canEnter,
   executionScreen,
@@ -57,17 +60,18 @@ import {
   isValidAnswer,
   leadLine,
   leadTier,
+  missingAreaPage,
   missingObservations,
   nextScreen,
   normalizeAnswer,
+  opportunityFigure,
+  opportunityHeadline,
   optionLabel,
   previousScreen,
   progressFor,
   questionOptions,
   revenueAmount,
   revenueOpportunity,
-  scenarioNote,
-  scenarioRangeLine,
   sessionAgenda,
   stepNumber,
   toggleMultiple,
@@ -447,11 +451,16 @@ function render({ direction = 'forward', focus = true } = {}) {
 
   if (state.mode !== 'flow') return;
 
-  const value = progressFor(state.screen);
+  const value = progressFor(state.screen, context());
   progress.style.setProperty('--ka-progress', String(value));
   progress.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-  const index = stepNumber(state.screen);
-  stepCount.textContent = index ? `${index} / ${ASSESSMENT_SCREEN_COUNT}` : '';
+  // The step's position, which depends on how many "what's missing" pages
+  // these answers get. Sent to analytics; shown as "12 / 16" in test mode
+  // (?test=true) only.
+  const index = stepNumber(state.screen, context());
+  const showCount = isTestBooking() && Boolean(index);
+  stepCount.hidden = !showCount;
+  stepCount.textContent = showCount ? `${index} / ${assessmentScreenCount(context())}` : '';
   backButton.hidden = state.screen === 'booked';
 
   screenRoot.dataset.kaDirection = direction;
@@ -510,6 +519,7 @@ function continueButton(label = 'Continue') {
 
 function renderScreen(id) {
   if (QUESTIONS[id]) return renderQuestion(id);
+  if (AREA_SCREENS[id]) return renderMissingArea(id);
   switch (id) {
     case 'opportunity':
       return renderOpportunityScreen();
@@ -652,18 +662,6 @@ function trackSlider(input) {
   if (typeof amount !== 'number' || input.dataset.kaTracked === String(amount)) return;
   input.dataset.kaTracked = String(amount);
   record('answered', { question: questionId, answer: amount, answer_label: optionLabel(questionId, amount) });
-}
-
-// Numbered points. start: the number of the first one (2 for "the other two
-// fixes" after the first).
-function renderPoints(points, { start = 1 } = {}) {
-  return `<ol class="ka-points" start="${start}">${points.map((point, index) => `
-        <li class="ka-point">
-          <span class="ka-point__index" aria-hidden="true">${String(index + start).padStart(2, '0')}</span>
-          <strong class="ka-point__title">${escapeHtml(point.title)}</strong>
-          <span class="ka-point__detail">${escapeHtml(point.detail)}</span>
-        </li>`).join('')}
-      </ol>`;
 }
 
 // ── Value screen visuals ─────────────────────────────────────────────────────
@@ -888,10 +886,12 @@ function renderProof(proof) {
 // ── Screen 4: the revenue opportunity ────────────────────────────────────────
 
 // Bars: [{ label, value, width (0–1), accent, badge }]. compact: shorter
-// columns, for a visual inside an observation card.
-function renderBars(rows, ariaLabel, { compact = false } = {}) {
+// columns, for a visual inside an observation card. horizontal: label, bar
+// and value on one row, as in the report (screen 4).
+function renderBars(rows, ariaLabel, { compact = false, horizontal = false } = {}) {
+  const modifiers = `${compact ? ' ka-bars--compact' : ''}${horizontal ? ' ka-bars--horizontal' : ''}`;
   return `
-      <div class="ka-bars${compact ? ' ka-bars--compact' : ''}" role="img" aria-label="${escapeHtml(ariaLabel)}">
+      <div class="ka-bars${modifiers}" role="img" aria-label="${escapeHtml(ariaLabel)}">
         ${rows.map((row) => `
         <div class="ka-bars__row${row.accent ? ' is-accent' : ''}">
           <span class="ka-bars__value">${row.badge ? `<span class="ka-bars__badge">${escapeHtml(row.badge)}</span>` : ''}<span>${escapeHtml(row.value)}</span></span>
@@ -901,36 +901,23 @@ function renderBars(rows, ariaLabel, { compact = false } = {}) {
       </div>`;
 }
 
-// The small print under a scenario: the basis, and the $2M base when it
-// applies.
-function renderScenarioNote(opportunity) {
-  const note = scenarioNote(opportunity);
-  return note ? `<p class="ka-scenario__note">${escapeHtml(note)}</p>` : '';
-}
-
-// One estimate, "~$40K" a month and "~$480K" a year, from the middle of their
-// share band and their exact revenue (the same point as the "Estimated
-// current Klaviyo revenue" bar), with the band's range under it. Page 4 and
-// the report show the same figures.
+// The report's figure: one estimate, "~$40K" a month from the middle of their
+// share band and their exact revenue, with the annualized figure directly
+// under it. No comparison bars and no "How we calculated this": screen 4 has
+// already shown both.
 function renderOpportunityFigure(opportunity) {
   const percent = formatPercent(BENCHMARK_SHARE);
 
   if (opportunity.kind === 'gap') {
     const { example } = opportunity;
     // The headline figure is static: no count-up.
-    const amount = escapeHtml(`~$${formatCompact(Math.round(example.monthly))}`);
+    const amount = escapeHtml(`+$${formatCompact(Math.round(example.monthly))}`);
     return `
       <div class="ka-visual ka-scenario__hero">
-        <p class="ka-scenario__amount">${amount} Added</p>
+        <p class="ka-scenario__amount">${amount} Per Month</p>
         <p class="ka-scenario__per">${escapeHtml(OPPORTUNITY_COPY.per)}</p>
-        <p class="ka-scenario__range">${escapeHtml(scenarioRangeLine(opportunity))}</p>
-      </div>
-      ${renderBars([
-        { label: OPPORTUNITY_COPY.currentLabel, value: formatUsd(example.current), width: example.current / example.target },
-        { label: OPPORTUNITY_COPY.targetLabel, value: formatUsd(example.target), width: 1, accent: true, badge: example.relativeIncrease ? `+${Math.round(example.relativeIncrease * 100)}%` : '' },
-      ], `Klaviyo-attributed revenue a month: ${formatUsd(example.current)} estimated now, ${formatUsd(example.target)} at our ${percent} client average`)}
-      <p class="ka-scenario__annual"><span><strong>~$${escapeHtml(formatCompact(Math.round(example.annual)))}</strong> a year</span></p>
-      ${renderScenarioNote(opportunity)}`;
+        <p class="ka-scenario__annual"><span><strong>+$${escapeHtml(formatCompact(Math.round(example.annual)))}</strong> a year</span></p>
+      </div>`;
   }
 
   // "I'm not sure" on Q1: what 35% of their revenue would be.
@@ -939,8 +926,66 @@ function renderOpportunityFigure(opportunity) {
       <div class="ka-visual ka-scenario__hero">
         <p class="ka-scenario__amount">${countUp(Math.round(opportunity.potential), { prefix: '$', compact: true })}</p>
         <p class="ka-scenario__per">${escapeHtml(unknownShareLine(opportunity))}</p>
+        <p class="ka-scenario__annual"><span><strong>~$${escapeHtml(formatCompact(Math.round(opportunity.potential * 12)))}</strong> a year</span></p>
+      </div>`;
+  }
+
+  // 35%+: their share as the figure, then what to check next.
+  if (opportunity.kind === 'at-benchmark') {
+    return `
+      <div class="ka-visual ka-scenario__hero">
+        <p class="ka-scenario__amount">35%+</p>
+        <p class="ka-scenario__per">Your Klaviyo share of store revenue, against our ${escapeHtml(percent)} client average.</p>
       </div>
-      ${renderScenarioNote(opportunity)}`;
+      ${renderTiles({ title: AT_BENCHMARK_LEAD, items: OPPORTUNITY_COPY.atBenchmarkNext })}`;
+  }
+  return '';
+}
+
+// Screen 4 only: the range, midpoint, assumptions and attribution, closed
+// behind "How we calculated this" so the figure stays the focus.
+function renderCalculation(opportunity) {
+  const details = calculationDetails(opportunity);
+  if (!details.length) return '';
+  return `
+      <details class="ka-disclosure" data-ka-calculation>
+        <summary class="ka-disclosure__summary">${escapeHtml(OPPORTUNITY_FIGURE_COPY.disclosure)}${renderIcon('chevron-down', 'ka-disclosure__chevron')}</summary>
+        <dl class="ka-disclosure__body">
+          ${details.map((item) => `<div class="ka-disclosure__item"><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.text)}</dd></div>`).join('')}
+        </dl>
+      </details>`;
+}
+
+// Screen 4: one dominant figure ("+$40,000" a month), two compact horizontal
+// bars (now against 35%) and the working behind a disclosure. The annualized
+// figure and the percentage badge are kept for the report.
+function renderOpportunityHero(opportunity) {
+  const percent = formatPercent(BENCHMARK_SHARE);
+
+  if (opportunity.kind === 'gap') {
+    const { example } = opportunity;
+    return `
+      <div class="ka-visual ka-scenario__hero ka-figure">
+        <p class="ka-figure__eyebrow">${escapeHtml(OPPORTUNITY_FIGURE_COPY.eyebrow)}</p>
+        <p class="ka-scenario__amount ka-figure__amount"><span>${escapeHtml(opportunityFigure(opportunity))}<span class="ka-figure__per" aria-hidden="true">/m</span></span></p>
+        <p class="sr-only">per month</p>
+      </div>
+      ${renderBars([
+        { label: OPPORTUNITY_COPY.currentLabel, value: formatUsd(example.current), width: example.current / example.target },
+        { label: OPPORTUNITY_COPY.targetLabel, value: formatUsd(example.target), width: 1, accent: true },
+      ], `Klaviyo-attributed revenue a month: ${formatUsd(example.current)} estimated now, ${formatUsd(example.target)} at our ${percent} client average`, { horizontal: true })}
+      ${renderCalculation(opportunity)}`;
+  }
+
+  if (opportunity.kind === 'unknown-share') {
+    return `
+      <div class="ka-visual ka-scenario__hero ka-figure">
+        <p class="ka-figure__eyebrow">${escapeHtml(OPPORTUNITY_FIGURE_COPY.eyebrow)}</p>
+        <p class="ka-scenario__amount ka-figure__amount"><span>${escapeHtml(opportunityFigure(opportunity))}<span class="ka-figure__per" aria-hidden="true">/m</span></span></p>
+        <p class="sr-only">per month</p>
+        <p class="ka-figure__subtitle">${escapeHtml(OPPORTUNITY_FIGURE_COPY.unknownSubtitle)}</p>
+      </div>
+      ${renderCalculation(opportunity)}`;
   }
 
   if (opportunity.kind === 'at-benchmark') {
@@ -948,30 +993,25 @@ function renderOpportunityFigure(opportunity) {
       ${renderBars([
         { label: OPPORTUNITY_COPY.youLabel, value: '35%+', width: 1, accent: true },
         { label: OPPORTUNITY_COPY.averageLabel, value: percent, width: 1 },
-      ], `Klaviyo share of store revenue: 35% or more for you, ${percent} on average for our clients`)}
+      ], `Klaviyo share of store revenue: 35% or more for you, ${percent} on average for our clients`, { horizontal: true })}
       ${renderTiles({ title: AT_BENCHMARK_LEAD, items: OPPORTUNITY_COPY.atBenchmarkNext })}`;
   }
   return '';
 }
 
-function opportunityTitle(opportunity) {
-  if (opportunity.kind === 'at-benchmark') return OPPORTUNITY_COPY.atBenchmarkTitle;
-  return OPPORTUNITY_COPY.gapTitle;
-}
-
 function renderOpportunityScreen() {
   const opportunity = revenueOpportunity(state.answers);
-  const lead = PERCEPTION_LEAD[state.answers.perception];
   return `
     <article class="ka-insight ka-opportunity" data-kind="${opportunity.kind}">
-      ${heading(opportunityTitle(opportunity), 1, { strong: formatPercent(BENCHMARK_SHARE), underline: 'average' })}
-      ${lead ? `<p class="ka-lead">${escapeHtml(lead)}</p>` : ''}
-      ${renderOpportunityFigure(opportunity)}
+      ${heading(opportunityHeadline(opportunity, state.answers.perception), 1, { strong: formatPercent(BENCHMARK_SHARE) })}
+      ${renderOpportunityHero(opportunity)}
       ${continueButton()}
     </article>`;
 }
 
-// ── Screen 8: what they told us, and what's missing ──────────────────────────
+// ── Screen 8 summary: all three areas in place ───────────────────────────────
+// Shown only when flows, popup and campaigns are all in place (isScreenShown).
+// Otherwise each area that needs attention gets its own page (8a–8c, below).
 
 const STATUS_ICONS = { strength: 'circle-check', average: 'trending-up', investigate: 'circle-help', gap: 'circle-alert' };
 
@@ -1015,12 +1055,175 @@ function renderMissing() {
           <p class="ka-observation__said">${escapeHtml(item.said)}</p>
           ${renderObservationVisual(item.visual)}
           <p class="ka-observation__why">${escapeHtml(item.why)}</p>
-          <p class="ka-observation__next"><span class="ka-observation__next-label">${escapeHtml(MISSING_COPY.nextLabel)}</span>${escapeHtml(item.next)}</p>
+          ${item.next ? `<p class="ka-observation__next"><span class="ka-observation__next-label">${escapeHtml(MISSING_COPY.nextLabel)}</span>${escapeHtml(item.next)}</p>` : ''}
         </li>`).join('')}
       </ul>
       ${continueButton()}
     </article>`;
 }
+
+// ── Screens 8a–8c: one page per area that needs attention ────────────────────
+// The area, its status and where the page sits among them ("1 of 2"), the
+// headline, their answer back, one visual of what's missing and why it
+// matters. No next step: that's for the report. The visuals are black-and-white line drawings; their
+// animation is CSS (klaviyo-assessment.css, "What's missing pages").
+
+function renderMissingArea(id) {
+  const page = missingAreaPage(id, state.answers);
+  if (!page) return '';
+  const visual = GAP_VISUALS[page.visual?.type]?.(page.visual) || '';
+  return `
+    <article class="ka-insight ka-gap" data-area="${page.id}" data-status="${page.status}">
+      <p class="ka-gap__kicker">
+        ${renderIcon(page.icon, 'ka-gap__kicker-icon')}
+        <span class="ka-gap__area">${escapeHtml(page.title)}</span>
+        <span class="ka-gap__status">${escapeHtml(MISSING_COPY.statusLabels[page.status])}</span>
+        ${page.total > 1 ? `<span class="ka-gap__count">${page.index} of ${page.total}</span>` : ''}
+      </p>
+      ${heading(page.headline)}
+      <p class="ka-lead">${escapeHtml(page.said)}</p>
+      ${visual}
+      <p class="ka-gap__why">${escapeHtml(page.why)}</p>
+      ${continueButton()}
+    </article>`;
+}
+
+// The small print under a visual, if it has any.
+function gapNote(visual) {
+  return visual.note ? `<p class="ka-gap__note">${escapeHtml(visual.note)}</p>` : '';
+}
+
+// A legend under a visual: one swatch (drawn by CSS from data-kind) and label
+// per item.
+function renderLegend(items) {
+  return `
+        <ul class="ka-legend">${items.map((item) => `
+          <li class="ka-legend__item" data-kind="${item.kind}"><span class="ka-legend__swatch" aria-hidden="true"></span><span>${escapeHtml(item.label)}</span></li>`).join('')}
+        </ul>`;
+}
+
+// A journey node: a filled dot with a tick when the flow is live, a dashed
+// ring that keeps rippling when it isn't, a ring with a question mark when
+// they're not sure.
+function journeyNode(status) {
+  if (status === 'live') {
+    return '<svg class="ka-journey__mark" viewBox="0 0 24 24" focusable="false"><circle class="ka-journey__disc" cx="12" cy="12" r="9" /><path class="ka-journey__tick-mark" d="m8.2 12.3 2.6 2.6 5-5.4" /></svg>';
+  }
+  if (status === 'missing') {
+    return '<span class="ka-journey__ripple"></span><svg class="ka-journey__mark" viewBox="0 0 24 24" focusable="false"><circle class="ka-journey__ring" cx="12" cy="12" r="8.5" /></svg>';
+  }
+  return '<svg class="ka-journey__mark" viewBox="0 0 24 24" focusable="false"><circle class="ka-journey__ring" cx="12" cy="12" r="8.5" /><path class="ka-journey__question" d="M10 9.6a2.1 2.1 0 0 1 4 .7c0 1.4-2 1.9-2 3.1M12 16.2h.01" /></svg>';
+}
+
+// Flows: the customer's journey as a line, one moment per core flow. A live
+// flow sends an email at its moment; a missing one leaves an empty dashed
+// envelope. A summary figure and a 7-segment meter show the count head-on.
+function renderJourney(visual) {
+  const meter = visual.steps.map((step, index) => `<span class="ka-journey__seg" data-status="${step.status}" style="--i:${index}"></span>`).join('');
+  return `
+      <figure class="ka-visual ka-journey">
+        <figcaption class="ka-journey__summary">
+          <span class="ka-journey__figure">${escapeHtml(visual.figure)}</span>
+          <span class="ka-journey__caption">${escapeHtml(visual.caption)}</span>
+          <span class="ka-journey__meter" aria-hidden="true">${meter}</span>
+        </figcaption>
+        <ol class="ka-journey__steps">${visual.steps.map((step, index) => `
+          <li class="ka-journey__step" data-status="${step.status}" style="--i:${index}">
+            <span class="ka-journey__node" aria-hidden="true">${journeyNode(step.status)}</span>
+            <span class="ka-journey__text">
+              <span class="ka-journey__moment">${escapeHtml(step.moment)}</span>
+              <span class="ka-journey__flow">${escapeHtml(step.label)}</span>${step.why ? `
+              <span class="ka-journey__why">${escapeHtml(step.why)}</span>` : ''}
+            </span>
+            <span class="ka-journey__out">
+              ${renderIcon(step.status === 'unknown' ? 'circle-help' : 'mail', 'ka-journey__mail')}
+              <span class="ka-journey__state">${escapeHtml(JOURNEY_STATUS[step.status])}</span>
+            </span>
+          </li>`).join('')}
+        </ol>
+      </figure>`;
+}
+
+// Popup: 1,000 people as a dot grid. The faint dots are a pattern; only the
+// sign-ups (filled) and the missed sign-ups (rings, around their faint dot)
+// are drawn one by one, in reading order so the two groups read as amounts.
+const DOT_PITCH = 10;
+
+function renderDots(visual) {
+  const { people, columns, filled, missed } = visual;
+  const width = columns * DOT_PITCH;
+  const height = Math.ceil(people / columns) * DOT_PITCH;
+  const position = (index) => `cx="${(index % columns) * DOT_PITCH + DOT_PITCH / 2}" cy="${Math.floor(index / columns) * DOT_PITCH + DOT_PITCH / 2}"`;
+  const marks = Array.from({ length: filled + missed }, (_, index) => (index < filled
+    ? `<circle class="ka-dots__filled" ${position(index)} r="3" style="--i:${index}" />`
+    : `<circle class="ka-dots__missed" ${position(index)} r="3.4" style="--i:${index - filled}" />`)).join('');
+  return `
+      <figure class="ka-visual ka-dots" style="--ka-filled:${filled}">
+        <p class="ka-visual__title">${escapeHtml(visual.title)}</p>
+        <svg class="ka-dots__grid" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(visual.ariaLabel)}" focusable="false">
+          <defs>
+            <pattern id="ka-dots-pattern" width="${DOT_PITCH}" height="${DOT_PITCH}" patternUnits="userSpaceOnUse">
+              <circle cx="${DOT_PITCH / 2}" cy="${DOT_PITCH / 2}" r="1.4" fill="currentColor" />
+            </pattern>
+          </defs>
+          <rect class="ka-dots__rest" width="${width}" height="${height}" fill="url(#ka-dots-pattern)" />
+          ${marks}
+        </svg>
+        ${renderLegend(visual.legend)}
+        ${gapNote(visual)}
+      </figure>`;
+}
+
+// Campaigns: four weeks, Monday first. Sends that go out now are solid; the
+// sends 2 a week would add are dashed envelopes that keep pulsing.
+function renderCalendar(visual) {
+  const icon = { sent: 'mail', missed: 'mail', unknown: 'circle-help' };
+  return `
+      <figure class="ka-visual ka-cal">
+        <div class="ka-cal__grid" role="img" aria-label="${escapeHtml(visual.ariaLabel)}">
+          ${visual.weekdays.map((day) => `<span class="ka-cal__weekday" aria-hidden="true">${escapeHtml(day)}</span>`).join('')}
+          ${visual.days.map((kind, index) => `<span class="ka-cal__day" data-kind="${kind}" style="--i:${index}" aria-hidden="true">${icon[kind] ? renderIcon(icon[kind], 'ka-cal__icon') : ''}</span>`).join('')}
+        </div>
+        ${renderLegend(visual.legend)}
+        ${gapNote(visual)}
+      </figure>`;
+}
+
+// Popup under 3%: two grids of 100 people, now against the 10% target. Each
+// shows its sign-up count above it; in the target grid the sign-ups they
+// already get draw first and the extra ones after, then keep pulsing.
+function renderCompareGrid(grid, { people, columns }) {
+  const position = (index) => `cx="${(index % columns) * DOT_PITCH + DOT_PITCH / 2}" cy="${Math.floor(index / columns) * DOT_PITCH + DOT_PITCH / 2}"`;
+  const size = columns * DOT_PITCH;
+  const dots = Array.from({ length: people }, (_, index) => {
+    if (index >= grid.signups) return `<circle class="ka-compare__rest" ${position(index)} r="1.6" />`;
+    const extra = index >= grid.signups - grid.extra;
+    return `<circle class="ka-compare__signup${extra ? ' is-extra' : ''}" ${position(index)} r="3.4" style="--i:${index}" />`;
+  }).join('');
+  return `
+          <div class="ka-compare__item${grid.target ? ' is-target' : ''}">
+            <p class="ka-compare__count"><span class="ka-compare__number">${grid.signups}</span> sign up</p>
+            <svg class="ka-compare__grid" viewBox="0 0 ${size} ${Math.ceil(people / columns) * DOT_PITCH}" aria-hidden="true" focusable="false">${dots}</svg>
+            <p class="ka-compare__label">${escapeHtml(grid.label)}</p>
+          </div>`;
+}
+
+function renderCompare(visual) {
+  return `
+      <figure class="ka-visual ka-compare">
+        <p class="ka-visual__title">${escapeHtml(visual.title)}</p>
+        <div class="ka-compare__grids" role="img" aria-label="${escapeHtml(visual.ariaLabel)}">${visual.grids.map((grid) => renderCompareGrid(grid, visual)).join('')}
+        </div>
+        ${gapNote(visual)}
+      </figure>`;
+}
+
+const GAP_VISUALS = {
+  journey: renderJourney,
+  dots: renderDots,
+  compare: renderCompare,
+  calendar: renderCalendar,
+};
 
 // ── Screen 11: the execution bottleneck ──────────────────────────────────────
 
@@ -1079,9 +1282,13 @@ function submitEmail(form) {
 }
 
 // ── The report ───────────────────────────────────────────────────────────────
-// Order: the dollar gap, the first priority, the invitation (with what
-// they'll leave the call with), what they told us, the other priorities and
-// proof. Both buttons open the booking screen.
+// A short summary, meant to fit one desktop viewport: the headline, the
+// monthly figure with the annualized figure under it, the three priorities
+// as one compact list, and a short call proposition with its booking button.
+// Desktop hides the fixed footer, so that's the only button; phones keep the
+// footer's button too (CSS). No client result for now (screenshots to come). What they told us,
+// the deliverables, the priorities' details and the proof stay in
+// buildReport.
 
 function renderAgenda(report) {
   return `<ul class="ka-agenda">${sessionAgenda(report).map((item) => `
@@ -1178,23 +1385,6 @@ function renderBookingFields() {
       </div>`;
 }
 
-// The report's invitation: the dark panel with what they'll leave the call
-// with, a line on their obstacle or how they'd like to work, the offer's
-// limits, and a button to the booking screen.
-function renderInvitation(report) {
-  return `
-      <section data-ka-reveal class="ka-session ka-session--book surface-dark" aria-labelledby="ka-session-title">
-        <p class="ka-session__meta">${renderIcon('clock', 'ka-session__meta-icon')}${escapeHtml(SESSION_COPY.meta)}</p>
-        <h2 data-ka-words class="ka-session__title" id="ka-session-title">${escapeHtml(SESSION_COPY.title)}</h2>
-        ${report.pitch ? `<p class="ka-session__lead">${escapeHtml(report.pitch)}</p>` : ''}
-        <ul class="ka-session__outcomes">${report.deliverables.map((item) => `
-          <li>${escapeHtml(item.label)}</li>`).join('')}
-        </ul>
-        <p class="ka-session__offer">${escapeHtml(SESSION_COPY.offer)}</p>
-        <div class="ka-actions">${bookButton(report)}</div>
-      </section>`;
-}
-
 function bookButton(report) {
   return `<button class="button button--primary button--lg ka-button" type="button" data-action="book">${escapeHtml(report.cta)} <span aria-hidden="true">→</span></button>`;
 }
@@ -1208,9 +1398,29 @@ function footerCtaLabel() {
   return SESSION_COPY.pickTime;
 }
 
+// The three priorities: an icon and a short label each.
+function renderPriorities(priorities) {
+  return `<ol class="ka-priorities">${priorities.map((item) => `
+          <li class="ka-priority">${iconNode(item, 'ka-priority__icon')}<span class="ka-priority__label">${escapeHtml(item.title)}</span></li>`).join('')}
+        </ol>`;
+}
+
+// The call proposition: their pitch line and the booking button (on phones
+// as well as desktop).
+function renderCall(report) {
+  return `
+      <section data-ka-reveal class="ka-call surface-dark" aria-labelledby="ka-r-call">
+        <div class="ka-call__copy">
+          <h2 class="ka-call__title" id="ka-r-call">${escapeHtml(REPORT_COPY.callTitle)}</h2>
+          <p class="ka-call__lead">${escapeHtml(report.pitch || REPORT_COPY.callFallback)}</p>
+          <p class="ka-call__meta">${renderIcon('clock', 'ka-call__meta-icon')}${escapeHtml(REPORT_COPY.callMeta)}</p>
+        </div>
+        <div class="ka-actions ka-call__actions">${bookButton(report)}</div>
+      </section>`;
+}
+
 function renderReport() {
   const report = buildReport(state.answers);
-  const list = (items, className = '') => `<ul class="ka-report__list${className}">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
   return `
     <article class="ka-report" data-route="${report.route}">
       <p class="ka-kicker">${escapeHtml(REPORT_COPY.kicker)}</p>
@@ -1221,26 +1431,9 @@ function renderReport() {
       </section>
       <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-first">
         <h2 data-ka-words class="ka-report__title" id="ka-r-first">${escapeHtml(REPORT_COPY.firstFixTitle)}</h2>
-        ${renderPoints([report.firstFix])}
-        <p class="ka-report__note">${escapeHtml(REPORT_COPY.prioritiesNote)}</p>
+        ${renderPriorities(report.priorities)}
       </section>
-      ${renderInvitation(report)}
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-told">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-told">${escapeHtml(REPORT_COPY.toldTitle)}</h2>
-        ${list(report.told)}
-        ${report.working.length ? `
-        <h3 class="ka-report__subtitle">${escapeHtml(REPORT_COPY.workingTitle)}</h3>
-        ${list(report.working, ' is-working')}` : ''}
-      </section>
-      ${report.otherFixes.length ? `
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-then">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-then">${escapeHtml(REPORT_COPY.otherFixesTitle)}</h2>
-        ${renderPoints(report.otherFixes, { start: 2 })}
-      </section>` : ''}
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-proof">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-proof">${escapeHtml(REPORT_COPY.proofTitle)}</h2>
-        ${renderProof(report.proof)}
-      </section>
+      ${renderCall(report)}
       <div class="ka-actions" data-ka-footer>${bookButton(report)}</div>
     </article>`;
 }
@@ -1585,6 +1778,12 @@ function handleClick(event) {
 }
 
 screenRoot.addEventListener('click', handleClick);
+// toggle does not bubble: listen in the capture phase.
+screenRoot.addEventListener('toggle', (event) => {
+  if (event.target.matches?.('[data-ka-calculation]') && event.target.open) {
+    track('assessment_calculation_opened', { screen: state.screen });
+  }
+}, true);
 footer.addEventListener('click', handleClick);
 
 screenRoot.addEventListener('input', (event) => {

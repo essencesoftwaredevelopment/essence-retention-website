@@ -323,7 +323,8 @@
         <div class="ka-progress" id="ka-progress" role="progressbar" aria-label="Assessment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="ka-progress__bar"></div>
         </div>
-        <p class="ka-step-count" id="ka-step-count" aria-hidden="true"></p>
+        <!-- Step numbers ("12 / 16"): test mode (?test=true) only. -->
+        <p class="ka-step-count" id="ka-step-count" aria-hidden="true" hidden></p>
         <button class="ka-icon-button" id="ka-exit" type="button" aria-label="Exit the assessment">
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
         </button>
