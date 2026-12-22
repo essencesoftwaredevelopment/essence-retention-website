@@ -1643,10 +1643,6 @@ button:disabled > .ka-haptic {
   outline-offset: 2px;
 }
 
-.ka-more {
-  margin-top: 14px;
-}
-
 .ka-status {
   margin: 28px 0 0;
   color: var(--muted-foreground);

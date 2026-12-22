@@ -1670,6 +1670,7 @@ export const SESSION_COPY = {
   cta: 'Book my revenue opportunity session',
   bookTitle: 'Pick a time that works for you',
   pickTime: 'Pick a time',
+  addDetails: 'Add Contact Info',
   detailsTitle: 'Your details',
   leadNotYou: 'Not you?',
   leadRejected: 'Add your details to finish booking.',

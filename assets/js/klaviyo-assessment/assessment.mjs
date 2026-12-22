@@ -78,7 +78,6 @@ import {
   unknownShareLine,
 } from './content.mjs';
 import {
-  MAX_DAYS_AHEAD,
   bookSlot,
   clearAvailabilityCache,
   fetchAvailability,
@@ -104,7 +103,7 @@ const STORAGE_PREFIX = 'essence-klaviyo-assessment';
 const STORAGE_KEY = `${STORAGE_PREFIX}-${ASSESSMENT_VERSION}`;
 const ADVANCE_DELAY_MS = 280;
 const INTENT_WINDOW_MS = 800;
-const DAYS_PER_FETCH = 14;
+const DAYS_SHOWN = 14;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const landing = document.getElementById('ka-landing');
@@ -135,7 +134,7 @@ const state = {
   sessionId: '',
   booked: null,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
-  schedule: { status: 'idle', slots: [], daysLoaded: 0, date: '', iso: '', error: '', submitting: false },
+  schedule: { status: 'idle', slots: [], date: '', iso: '', error: '', submitting: false, askedForDetails: false },
   bookingStarted: false,
   advanceTimer: 0,
   revealObserver: null,
@@ -1333,16 +1332,12 @@ function renderSlots() {
           <li><button class="ka-day${key === state.schedule.date ? ' is-selected' : ''}" type="button" data-action="select-date" data-date="${key}" aria-pressed="${key === state.schedule.date}">${escapeHtml(formatShortDay(slots[0].start))}</button></li>`).join('');
   const timeButtons = (days.get(state.schedule.date) || []).map((slot) => `
           <li><button class="ka-time${slot.iso === state.schedule.iso ? ' is-selected' : ''}" type="button" data-action="select-time" data-iso="${escapeHtml(slot.iso)}" aria-pressed="${slot.iso === state.schedule.iso}">${escapeHtml(formatTime(slot.start))}</button></li>`).join('');
-  const more = state.schedule.daysLoaded < MAX_DAYS_AHEAD
-    ? `<button class="button button--link ka-more" type="button" data-action="more-dates"${status === 'loading' ? ' disabled' : ''}>${status === 'loading' ? 'Loading…' : 'Show later dates'}</button>`
-    : '';
   return `
       <div class="ka-scheduler">
         <section class="ka-scheduler__days" aria-labelledby="ka-days-title">
           <h3 class="ka-scheduler__title" id="ka-days-title">Date</h3>
           <ul class="ka-scheduler__list">${dayButtons}
           </ul>
-          ${more}
         </section>
         <section class="ka-scheduler__times" aria-labelledby="ka-times-title">
           <h3 class="ka-scheduler__title" id="ka-times-title">Time</h3>
@@ -1389,11 +1384,12 @@ function bookButton(report) {
   return `<button class="button button--primary button--lg ka-button" type="button" data-action="book">${escapeHtml(report.cta)} <span aria-hidden="true">→</span></button>`;
 }
 
-// The booking screen's button: disabled until a time is picked, then "Book
-// {day} at {time}".
+// The booking screen's button: disabled until a time is picked, then "Add
+// Contact Info" until the details are filled in, then "Book {day} at {time}".
 function footerCtaLabel() {
   const slot = selectedSlot();
   if (state.schedule.submitting) return 'Booking…';
+  if (slot && !hasContactDetails()) return SESSION_COPY.addDetails;
   if (slot) return `Book ${formatShortDay(slot.start)} at ${formatTime(slot.start)}`;
   return SESSION_COPY.pickTime;
 }
@@ -1768,9 +1764,6 @@ function handleClick(event) {
       state.schedule.status = 'idle';
       ensureAvailability();
       break;
-    case 'more-dates':
-      loadMoreAvailability();
-      break;
     case 'select-date':
       state.schedule.date = action.dataset.date;
       state.schedule.iso = '';
@@ -1814,6 +1807,8 @@ screenRoot.addEventListener('input', (event) => {
   if (contactInput && contactInput.name in state.contact) {
     state.contact[contactInput.name] = contactInput.value;
     persist();
+    if (!contactErrors()[contactInput.name]) showFieldError(contactInput.name, '');
+    updateFooterCta();
   }
 });
 
@@ -1858,24 +1853,43 @@ function normalizeWebsite(value) {
   }
 }
 
-// Checks the booking fields shown, marks the invalid ones and focuses the
-// first. Returns true when they're all fine.
-function validateBookingFields() {
-  const values = Object.fromEntries(Object.entries(state.contact).map(([key, value]) => [key, String(value || '').trim()]));
-  const errors = { phone: values.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can reach.' : '' };
+function trimmedContact() {
+  return Object.fromEntries(Object.entries(state.contact).map(([key, value]) => [key, String(value || '').trim()]));
+}
+
+// The message for each booking field shown, '' when the field is fine.
+function contactErrors(values = trimmedContact()) {
+  const errors = {};
   if (!leadBooking()) {
     errors.firstName = values.firstName.length < 2 ? 'Enter your first name.' : '';
     errors.email = EMAIL_PATTERN.test(values.email) ? '' : 'Enter a valid email.';
     errors.website = normalizeWebsite(values.website) ? '' : 'Enter your store website.';
   }
+  errors.phone = values.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can reach.' : '';
+  return errors;
+}
+
+function hasContactDetails() {
+  return Object.values(contactErrors()).every((message) => !message);
+}
+
+function showFieldError(name, message) {
+  const error = screenRoot.querySelector(`[data-error-for="${name}"]`);
+  if (error) error.textContent = message;
+  screenRoot.querySelector(`[data-field="${name}"]`)?.classList.toggle('is-invalid', Boolean(message));
+}
+
+// Checks the booking fields shown, marks the invalid ones and focuses the
+// first. Returns true when they're all fine. The first tap on "Add Contact
+// Info" only takes them to the empty fields, without marking those as errors.
+function validateBookingFields() {
+  const values = trimmedContact();
+  const firstAsk = !state.schedule.askedForDetails;
+  state.schedule.askedForDetails = true;
 
   let firstInvalid = null;
-  for (const name of ['firstName', 'email', 'website', 'phone']) {
-    if (!(name in errors)) continue;
-    const message = errors[name];
-    const error = screenRoot.querySelector(`[data-error-for="${name}"]`);
-    if (error) error.textContent = message;
-    screenRoot.querySelector(`[data-field="${name}"]`)?.classList.toggle('is-invalid', Boolean(message));
+  for (const [name, message] of Object.entries(contactErrors(values))) {
+    showFieldError(name, firstAsk && !values[name] ? '' : message);
     if (message && !firstInvalid) firstInvalid = screenRoot.querySelector(`#ka-${name}`);
   }
   if (firstInvalid) {
@@ -1904,26 +1918,11 @@ async function ensureAvailability() {
   state.schedule.status = 'loading';
   updateBooking();
   try {
-    mergeSlots(await fetchAvailability({ fromDay: 0, days: DAYS_PER_FETCH }));
-    state.schedule.daysLoaded = DAYS_PER_FETCH;
+    mergeSlots(await fetchAvailability({ fromDay: 0, days: DAYS_SHOWN }));
     state.schedule.status = 'ready';
   } catch {
     state.schedule.status = 'error';
   }
-  updateBooking();
-}
-
-async function loadMoreAvailability() {
-  if (state.schedule.status === 'loading') return;
-  state.schedule.status = 'loading';
-  updateBooking();
-  try {
-    mergeSlots(await fetchAvailability({ fromDay: state.schedule.daysLoaded, days: DAYS_PER_FETCH }));
-    state.schedule.daysLoaded += DAYS_PER_FETCH;
-  } catch {
-    state.schedule.error = 'We could not load more dates. Try again.';
-  }
-  state.schedule.status = 'ready';
   updateBooking();
 }
 
@@ -1990,7 +1989,7 @@ async function confirmBooking() {
     if (error?.code === 'slot-taken') {
       // The slot was taken: reload the calendar.
       clearAvailabilityCache();
-      state.schedule = { ...state.schedule, status: 'idle', slots: [], daysLoaded: 0, iso: '' };
+      state.schedule = { ...state.schedule, status: 'idle', slots: [], iso: '' };
       ensureAvailability();
       scrollToTimes();
       return;
