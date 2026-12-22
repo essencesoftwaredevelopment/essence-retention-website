@@ -8,13 +8,15 @@ import {
   BOOKING_REVENUE_CUTOFF,
   DIVISION_OF_WORK,
   EMAIL_COPY,
-  LEAVE_WITH,
   PERCEPTION_LEAD,
   PROOF,
   QUESTIONS,
   QUESTION_IDS,
   REVENUE_STEPS,
   SCREEN_IDS,
+  SESSION_COPY,
+  SESSION_DELIVERABLES,
+  SPECIALIST_INTENTS,
   allIcons,
   answerSummary,
   bookingCta,
@@ -27,7 +29,10 @@ import {
   googleCalendarUrl,
   isAnswerAllowed,
   isValidAnswer,
+  leadTier,
   missingFlows,
+  orderedMissingFlows,
+  popupVisual,
   MISSING_COPY,
   missingObservations,
   nextScreen,
@@ -39,7 +44,10 @@ import {
   questionOptions,
   reportPriorities,
   revenueOpportunity,
+  scenarioNote,
+  scenarioRangeLine,
   sessionAgenda,
+  sessionPitch,
   stepNumber,
   toggleMultiple,
   unknownShareLine,
@@ -48,7 +56,8 @@ import { parseSessionStart, sessionCalendarResponse, sessionIcs } from "../lib/s
 
 // A full journey: $200k a month at 10–20%, not getting the results it should,
 // five of the seven flows live, a weak popup, 2 or 3 campaigns a month, an
-// in-house team short on time, after more retention revenue, as soon as possible.
+// in-house team short on time, after more retention revenue, as soon as
+// possible, wanting a specialist team to own Klaviyo.
 const example = {
   share: "10-20",
   revenue: 200_000,
@@ -60,7 +69,11 @@ const example = {
   bottleneck: "time",
   outcome: "retention-revenue",
   urgency: "asap",
+  intent: "own",
 };
+
+// The dev note's worked journey: only welcome and abandoned cart live.
+const devNoteExample = { ...example, flows: ["welcome", "abandoned-cart"] };
 
 // A journey saved by the previous version of the flow.
 const oldExample = {
@@ -92,15 +105,29 @@ function random(seed) {
 }
 
 describe("klaviyo assessment questions", () => {
-  it("asks ten questions in the brief's 3 / 3 / 2 / 2 order", () => {
-    assert.deepEqual(QUESTION_IDS, ["share", "revenue", "perception", "flows", "popup", "campaigns", "owner", "bottleneck", "outcome", "urgency"]);
+  it("asks eleven questions in a 3 / 3 / 2 / 3 order", () => {
+    assert.deepEqual(QUESTION_IDS, ["share", "revenue", "perception", "flows", "popup", "campaigns", "owner", "bottleneck", "outcome", "urgency", "intent"]);
     assert.deepEqual(SCREEN_IDS, [
       "share", "revenue", "perception", "opportunity",
       "flows", "popup", "campaigns", "missing",
       "owner", "bottleneck", "execution",
-      "outcome", "urgency",
+      "outcome", "urgency", "intent",
       "email", "report", "book", "booked",
     ]);
+  });
+
+  it("asks how they'd address opportunities, apart from urgency", () => {
+    assert.equal(QUESTIONS.intent.title, "If we find meaningful opportunities in your Klaviyo setup, how would you ideally address them?");
+    assert.deepEqual(labels("intent"), [
+      "Have a specialist team take ownership of Klaviyo",
+      "Bring in specialists to support our existing marketing team",
+      "Have specialists restructure and improve our current setup",
+      "Implement the recommendations internally",
+      "I'm just exploring my options",
+    ]);
+    assert.deepEqual(SPECIALIST_INTENTS, ["own", "support", "restructure"]);
+    // Urgency no longer mixes in doing it themselves.
+    for (const label of labels("urgency")) assert.doesNotMatch(label, /ourselves|internal/i);
   });
 
   it("books on one screen after the report, with times and details together", () => {
@@ -108,8 +135,8 @@ describe("klaviyo assessment questions", () => {
     assert.ok(!SCREEN_IDS.includes("schedule"));
     assert.equal(nextScreen("report", {}), "book");
     assert.equal(previousScreen("book", {}), "report");
-    const { urgency, ...withoutUrgency } = example;
-    assert.equal(canEnter("book", { answers: withoutUrgency }), false);
+    const { intent, ...withoutIntent } = example;
+    assert.equal(canEnter("book", { answers: withoutIntent }), false);
     assert.equal(canEnter("book", { answers: example }), true);
   });
 
@@ -224,7 +251,7 @@ describe("klaviyo assessment questions", () => {
       "I'm not sure",
     ]);
     assert.equal(QUESTIONS.urgency.title, "How soon do you want this fixed?");
-    assert.deepEqual(labels("urgency"), ["As soon as possible", "In the next 30 days", "This quarter", "Just looking, or doing it ourselves"]);
+    assert.deepEqual(labels("urgency"), ["As soon as possible", "In the next 30 days", "This quarter", "No set timeline yet"]);
   });
 
   it("drops answers saved by the old version of the flow", () => {
@@ -247,7 +274,7 @@ describe("klaviyo assessment questions", () => {
 
   it("lists every answer as the founder saw it", () => {
     const summary = answerSummary(example);
-    assert.equal(summary.length, 10);
+    assert.equal(summary.length, 11);
     assert.deepEqual(summary.map((item) => item.question), QUESTION_IDS.map((id) => QUESTIONS[id].title));
     assert.equal(summary[3].answer, "Welcome, Abandoned cart, Abandoned checkout, Site abandonment, Browse abandonment");
     assert.equal(summary[7].answer, "Our team doesn't have enough time");
@@ -345,7 +372,26 @@ describe("klaviyo assessment revenue opportunity", () => {
     const result = revenueOpportunity({ share: "unknown", revenue: 200_000 });
     assert.equal(result.kind, "unknown-share");
     close(result.potential, 70_000, "35% of $200k");
-    assert.equal(unknownShareLine(result), "At 35%, Klaviyo would bring in $70K a month. We'll find your real number on the call.");
+    assert.equal(unknownShareLine(result), "Klaviyo-attributed revenue a month at our 35% client average. We can check your current share together on the call.");
+    assert.doesNotMatch(unknownShareLine(result), /gap|more|missing/i);
+  });
+
+  it("shows the band's range and the midpoint basis under the figure", () => {
+    assert.equal(scenarioRangeLine(revenueOpportunity(example)), "$30K to $50K a month across your 10% to under 20% band, 15% used as the midpoint.");
+    assert.equal(scenarioRangeLine(revenueOpportunity({ share: "30-35", revenue: 200_000 })), "Up to $10K a month across your 30% to under 35% band, 32.5% used as the midpoint.");
+    assert.equal(scenarioRangeLine(revenueOpportunity({ share: "under-10", revenue: 200_000 })), "$50K to $70K a month across your under 10% band, 5% used as the midpoint.");
+    assert.equal(scenarioRangeLine(revenueOpportunity({ share: "35-plus", revenue: 200_000 })), "");
+  });
+
+  it("labels the scenario as an attributed-revenue illustration, and names the $2M base", () => {
+    const note = scenarioNote(revenueOpportunity(example));
+    assert.match(note, /midpoint of your Klaviyo share range/);
+    assert.match(note, /not a forecast of incremental sales/);
+    assert.doesNotMatch(note, /top of the slider/);
+    assert.match(scenarioNote(revenueOpportunity({ ...example, revenue: REVENUE_STEPS.at(-1) })), /Calculated on \$2,000,000 a month, the top of the slider/);
+    assert.equal(revenueOpportunity({ ...example, revenue: REVENUE_STEPS.at(-1) }).example.revenueIsExample, true);
+    assert.match(scenarioNote(revenueOpportunity({ share: "unknown", revenue: 200_000 })), /not a forecast/i);
+    assert.equal(scenarioNote(revenueOpportunity({ share: "35-plus", revenue: 200_000 })), "");
   });
 
   it("needs the revenue amount", () => {
@@ -378,37 +424,94 @@ describe("klaviyo assessment revenue opportunity", () => {
 
 describe("klaviyo assessment what's missing", () => {
   const area = (answers, id) => missingObservations(answers).observations.find((item) => item.id === id);
+  const text = (item) => [item.headline, item.said, item.why, item.next].join(" ");
 
   it("names the flows they didn't tick", () => {
     assert.deepEqual(missingFlows(example), ["Post-purchase", "Win-back"]);
-    assert.equal(area(example, "flows").detail, "Not live yet: Post-purchase, Win-back.");
+    assert.equal(area(example, "flows").told, "Not live yet: Post-purchase, Win-back.");
     assert.deepEqual(missingFlows({ flows: ["none"] }), ["Welcome", "Abandoned cart", "Abandoned checkout", "Site abandonment", "Browse abandonment", "Post-purchase", "Win-back"]);
     assert.deepEqual(missingFlows({ flows: ALL_FLOWS }), []);
   });
 
-  it("shows their popup answer beside the standard rate", () => {
-    for (const option of QUESTIONS.popup.options) {
-      const popup = area({ ...example, popup: option.value }, "popup");
-      assert.equal(popup.detail, "Standard popups usually get 3% to 8%.", option.value);
-      assert.ok(popup.said, option.value);
+  it("gives every card an observation, why it matters and a next step", () => {
+    for (const flows of [["none"], ["unknown"], ALL_FLOWS, ["welcome"], devNoteExample.flows]) {
+      for (const popup of QUESTIONS.popup.options) {
+        for (const campaigns of QUESTIONS.campaigns.options) {
+          const answers = { ...example, flows, popup: popup.value, campaigns: campaigns.value };
+          for (const item of missingObservations(answers).observations) {
+            const label = `${item.id}: ${JSON.stringify(answers)}`;
+            for (const field of ["headline", "said", "why", "next", "told"]) assert.ok(item[field], `${field} ${label}`);
+          }
+        }
+      }
     }
   });
 
-  it("repeats how often they send campaigns", () => {
-    assert.equal(area(example, "campaigns").said, "You send 2 or 3 campaigns a month.");
+  it("shows the most relevant missing flows first, with why each matters, and checks overlaps", () => {
+    assert.deepEqual(orderedMissingFlows(devNoteExample), ["abandoned-checkout", "browse-abandonment", "post-purchase", "win-back", "site-abandonment"]);
+    const flows = area(devNoteExample, "flows");
+    assert.equal(flows.headline, "Five core journeys aren’t live yet.");
+    assert.deepEqual(flows.visual.items.map((item) => item.label), ["Abandoned checkout", "Browse abandonment"]);
+    for (const item of flows.visual.items) assert.ok(item.why && item.icon, item.label);
+    assert.match(flows.next, /abandoned cart flow may already cover some of this/);
+    assert.match(flows.why, /Also not live: Post-purchase, Win-back and Site abandonment/);
+    // A goal moves its own journeys forward, in the report.
+    assert.deepEqual(orderedMissingFlows({ ...devNoteExample, outcome: "repeat" }).slice(0, 2), ["post-purchase", "win-back"]);
   });
 
-  it("says 'We'll check this on the call.' for each 'not sure', and never blocks them", () => {
+  it("illustrates the popup comparison per 1,000 impressions, without a dollar claim or benchmark", () => {
+    const popup = area(example, "popup");
+    assert.equal(popup.headline, "You're missing opportunities to grow your email list.");
+    assert.deepEqual(popup.visual, popupVisual());
+    const visual = popupVisual();
+    assert.equal(visual.title, "For every 1,000 popup impressions");
+    assert.deepEqual(visual.rows.map((row) => row.value), ["30 subscribers", "80 subscribers"]);
+    assert.match(visual.note, /2\.7x as many subscribers/);
+    for (const option of QUESTIONS.popup.options) {
+      const item = area({ ...example, popup: option.value }, "popup");
+      assert.doesNotMatch(text(item), /\$|usually get|industry|benchmark|average/i, option.value);
+      if (option.value !== "under-3") assert.equal(item.visual, null, option.value);
+    }
+  });
+
+  it("adapts the popup card to each answer", () => {
+    const headlines = QUESTIONS.popup.options.map((option) => area({ ...example, popup: option.value }, "popup").headline);
+    assert.equal(new Set(headlines).size, headlines.length);
+    assert.match(area({ ...example, popup: "over-8" }, "popup").next, /subscriber quality, welcome flow conversion and list engagement/);
+    assert.match(area({ ...example, popup: "none" }, "popup").next, /another sign-up method/);
+    assert.equal(area({ ...example, popup: "3-8" }, "popup").status, "average");
+  });
+
+  it("never treats cadence alone as good performance", () => {
+    for (const value of ["3-plus-week", "1-2-week"]) {
+      const item = area({ ...example, campaigns: value }, "campaigns");
+      assert.match(item.why, /Cadence alone does not show performance/);
+      assert.match(item.next, /segmentation, content variety, frequency by audience, deliverability and revenue per recipient/);
+    }
+    assert.equal(MISSING_COPY.statusLabels.strength, "In place");
+    const few = area(example, "campaigns");
+    assert.equal(few.headline, "Your list may be underutilized.");
+    assert.equal(few.said, "You send 2 or 3 campaigns a month.");
+  });
+
+  it("asks them to check each 'not sure' rather than guessing, and never blocks them", () => {
     const notSure = { ...example, flows: ["unknown"], popup: "unknown", campaigns: "unknown" };
     for (const id of ["flows", "popup", "campaigns"]) {
-      assert.equal(area(notSure, id).said, "We'll check this on the call.", id);
       assert.equal(area(notSure, id).status, "investigate", id);
+      assert.match(area(notSure, id).headline, /worth/, id);
+      assert.match(area(notSure, id).next, /In Klaviyo, open/, id);
     }
     assert.equal(canEnter("owner", { answers: notSure }), true);
     assert.ok(buildReport(notSure));
   });
 
-  it("switches the headline when everything is working", () => {
+  it("gives two founders with different answers different content", () => {
+    const a = missingObservations(devNoteExample).observations.map(text);
+    const b = missingObservations({ ...example, flows: ALL_FLOWS, popup: "3-8", campaigns: "1-2-week" }).observations.map(text);
+    a.forEach((item, index) => assert.notEqual(item, b[index]));
+  });
+
+  it("switches the headline when everything is in place", () => {
     const result = missingObservations({ flows: ALL_FLOWS, popup: "over-8", campaigns: "1-2-week" });
     assert.equal(result.mature, true);
     assert.match(result.title, /foundations look strong/);
@@ -444,33 +547,70 @@ describe("klaviyo assessment execution screen", () => {
 });
 
 describe("klaviyo assessment report", () => {
+  const keys = (answers) => reportPriorities(answers).map((item) => item.key);
+  const GOAL_TITLES = ["Grow retention revenue", "Grow repeat purchases", "Protect margin", "Get more from your list"];
+
   it("builds the example report", () => {
     const report = buildReport(example);
     assert.equal(report.headline, "Build a stronger retention revenue channel without increasing your team's workload.");
     assert.ok(report.told.includes("Not live yet: Post-purchase, Win-back."));
     assert.ok(report.told.includes("You send 2 or 3 campaigns a month."));
     assert.ok(report.told.map(withoutStop).includes("Our team doesn't have enough time"));
-    assert.deepEqual(report.priorities.map((item) => item.key), ["revenueChannel", "missingFlows", "popupLift"]);
     assert.equal(report.opportunity.kind, "gap");
-    assert.equal(report.cta, "Walk me through my ~$40K");
+    assert.equal(report.cta, "Review my $40K Klaviyo opportunity");
   });
 
-  it("always tells them their Q8 obstacle, even when all three process answers are gaps", () => {
-    const answers = { ...example, flows: ["none"], popup: "none", campaigns: "none", owner: "agency", bottleneck: "partner" };
-    const report = buildReport(answers);
-    assert.equal(missingObservations(answers).observations.filter((item) => item.status === "gap").length, 3);
-    assert.ok(report.told.map(withoutStop).includes("Our agency isn't delivering"), report.told.join(" | "));
-    assert.equal(report.told.length, 5);
+  it("makes the dev note's journey start with abandonment flows, then popup, then the calendar", () => {
+    const priorities = reportPriorities(devNoteExample);
+    assert.deepEqual(priorities.map((item) => item.title), [
+      "Review and build high-intent abandonment journeys",
+      "Improve subscriber acquisition",
+      "Establish a sustainable campaign calendar",
+    ]);
+    assert.match(priorities[0].detail, /abandoned checkout, browse abandonment and site abandonment aren't live/);
+    assert.match(priorities[0].detail, /abandoned cart flow may already cover some of this: check the overlap first, then prioritize/);
+    assert.match(priorities[1].detail, /under 3%, so examine the offer, targeting, timing and design/);
+    assert.match(priorities[2].detail, /told us capacity is limited\. Agree what ESSENCE would take ownership of/);
+  });
+
+  it("never makes the stated goal itself the first recommendation", () => {
+    for (const option of QUESTIONS.outcome.options) {
+      const [first] = reportPriorities({ ...devNoteExample, outcome: option.value });
+      assert.ok(!GOAL_TITLES.includes(first.title), option.value);
+      assert.notEqual(first.title, option.label, option.value);
+    }
+  });
+
+  it("gives brands with the same goal but different gaps different first recommendations", () => {
+    const allLiveNoPopup = { ...example, flows: ALL_FLOWS, popup: "none", campaigns: "1-2-week" };
+    assert.notEqual(reportPriorities(devNoteExample)[0].key, reportPriorities(allLiveNoPopup)[0].key);
+    assert.equal(reportPriorities(allLiveNoPopup)[0].key, "popupAdd");
+  });
+
+  it("lets the goal change the order", () => {
+    assert.equal(reportPriorities({ ...devNoteExample, outcome: "repeat" })[0].title, "Build post-purchase and win-back journeys");
+    assert.equal(keys({ ...example, outcome: "reliable-team" })[0], "handover");
+    assert.equal(keys({ ...example, flows: ALL_FLOWS, popup: "3-8", campaigns: "1-2-week", outcome: "list-value" })[0], "popupTest");
+  });
+
+  it("recommends reviewing and improving for mature accounts, never rebuilding", () => {
+    const mature = { ...example, flows: ALL_FLOWS, popup: "over-8", campaigns: "1-2-week", bottleneck: "nothing" };
+    assert.deepEqual(keys(mature), ["tune", "campaignRefine", "welcomeConversion"]);
+    for (const item of reportPriorities(mature)) assert.doesNotMatch(item.title, /Build|Start|Add/, item.key);
+  });
+
+  it("recommends checking the data for uncertain answers", () => {
+    const notSure = { ...example, flows: ["unknown"], popup: "unknown", campaigns: "unknown", bottleneck: "nothing" };
+    assert.deepEqual(keys(notSure).sort(), ["campaignCheck", "inventory", "popupCheck"]);
   });
 
   it("lists strengths separately and never invents gaps", () => {
     const report = buildReport({ ...example, flows: ALL_FLOWS, popup: "over-8", campaigns: "1-2-week", bottleneck: "nothing" });
     assert.equal(report.told.length, 1);
     assert.equal(report.working.length, 4);
-    assert.ok(report.priorities.length >= 2);
   });
 
-  it("never counts a 3% to 8% popup as working", () => {
+  it("never counts a 3% to 8% popup as in place", () => {
     const popup = missingObservations({ ...example, popup: "3-8" }).observations.find((item) => item.id === "popup");
     assert.equal(popup.status, "average");
     assert.equal(MISSING_COPY.statusLabels.average, "Room to grow");
@@ -480,38 +620,35 @@ describe("klaviyo assessment report", () => {
     assert.ok(!report.working.includes("3% to 8% of people who see your popup sign up."));
   });
 
-  it("orders priorities: goal, missing flows, popup, campaigns, then the obstacle", () => {
-    const keys = (answers) => reportPriorities(answers).map((item) => item.key);
-    const everything = { ...example, owner: "agency", bottleneck: "partner", outcome: "repeat", flows: ["welcome"], popup: "under-3", campaigns: "none" };
-    assert.deepEqual(keys(everything), ["repeat", "missingFlows", "popupLift"]);
-    assert.deepEqual(keys({ ...everything, flows: ALL_FLOWS }), ["repeat", "popupLift", "campaignStart"]);
-    assert.deepEqual(keys({ ...everything, flows: ALL_FLOWS, popup: "3-8" }), ["repeat", "campaignStart", "review"]);
-    assert.deepEqual(keys({ ...everything, flows: ALL_FLOWS, popup: "none", campaigns: "1-2-week" }), ["repeat", "popupAdd", "review"]);
-    assert.deepEqual(keys({ ...everything, flows: ALL_FLOWS, popup: "3-8", campaigns: "monthly-or-less", bottleneck: "prioritize" }), ["repeat", "campaignCalendar", "roadmap"]);
-    assert.deepEqual(keys({ ...everything, flows: ALL_FLOWS, popup: "over-8", campaigns: "3-plus-week" }).slice(0, 2), ["repeat", "review"]);
-  });
-
-  it("puts the stated 90-day goal first", () => {
-    for (const option of QUESTIONS.outcome.options) {
-      const goal = reportPriorities({ outcome: option.value })[0];
-      assert.equal(reportPriorities({ ...example, outcome: option.value })[0].key, goal.key, option.value);
-    }
-  });
-
-  it("shows the first fix, then the others", () => {
+  it("shows the first priority, then the others", () => {
     const report = buildReport(example);
-    assert.ok(report.priorities.length <= 3);
+    assert.equal(report.priorities.length, 3);
     assert.equal(report.firstFix, report.priorities[0]);
     assert.deepEqual(report.otherFixes, report.priorities.slice(1));
   });
 
-  it("says what they'll leave the call with", () => {
-    assert.deepEqual(LEAVE_WITH.map((item) => item.label), [
-      "Your real gap, from your live account",
-      "The first two fixes, in order",
-      "What we'd build first",
+  it("puts what they'll leave the call with in the invitation", () => {
+    assert.deepEqual(SESSION_DELIVERABLES.map((item) => item.label), [
+      "Review the biggest revenue opportunities in your current setup",
+      "Establish which two changes are worth prioritizing",
+      "Outline what we'd focus on during the initial audit and structure buildout",
     ]);
-    assert.equal(buildReport(example).leaveWith, LEAVE_WITH);
+    assert.equal(buildReport(example).deliverables, SESSION_DELIVERABLES);
+    assert.equal(SESSION_COPY.title, "Let's turn your revenue opportunity into a Klaviyo growth plan.");
+  });
+
+  it("keeps the offer inside its limits", () => {
+    const text = [SESSION_COPY.offer, ...SESSION_DELIVERABLES.map((item) => item.label)].join(" ");
+    assert.match(SESSION_COPY.offer, /Complimentary and no obligation/);
+    assert.match(SESSION_COPY.offer, /No account access needed/);
+    assert.doesNotMatch(text, /free (audit|rebuild)|full audit|written roadmap|guarantee|from your live account/i);
+  });
+
+  it("pitches the call at their obstacle, or how they'd like to work", () => {
+    assert.match(sessionPitch({ ...example, bottleneck: "time" }), /execution off your plate/);
+    assert.match(sessionPitch({ ...example, owner: "agency", bottleneck: "partner" }), /independent view.*transition/);
+    assert.match(sessionPitch({ ...example, bottleneck: "nothing", intent: "internal" }), /your team can implement/);
+    for (const option of QUESTIONS.intent.options) assert.ok(sessionPitch({ bottleneck: "nothing", intent: option.value }), option.value);
   });
 
   it("builds a complete report for any journey", () => {
@@ -544,50 +681,45 @@ describe("klaviyo assessment report", () => {
       journeys.push(answers);
     }
 
-    // Goal, missing flows, popup, campaigns, obstacle, then any filler.
-    const rank = (key, goalKey) => {
-      if (key === goalKey) return 0;
-      if (["missingFlows", "coreFlows", "inventory"].includes(key)) return 1;
-      if (["popupLift", "popupAdd"].includes(key)) return 2;
-      if (["campaignCalendar", "campaignStart"].includes(key)) return 3;
-      if (["review", "roadmap", "handover"].includes(key)) return 4;
-      return 5;
-    };
-
     for (const answers of journeys) {
       const report = buildReport(answers);
       const label = JSON.stringify(answers);
       assert.ok(report, label);
       assert.match(report.headline, /[.]$/, label);
       assert.ok(report.told.length >= 1, label);
-      if (answers.bottleneck !== "nothing") {
-        const obstacle = optionLabel("bottleneck", answers.bottleneck, answers);
+      const obstacle = answers.bottleneck !== "nothing" ? optionLabel("bottleneck", answers.bottleneck, answers) : "";
+      if (obstacle) {
         assert.ok(report.told.map(withoutStop).includes(obstacle), label);
+        // The obstacle stays actionable: in the agenda, whatever the priorities.
+        assert.ok(sessionAgenda(report).some((item) => item.text === obstacle), label);
       }
-      assert.ok(report.priorities.length >= 2 && report.priorities.length <= 3, label);
-      assert.equal(new Set(report.priorities.map((item) => item.key)).size, report.priorities.length, label);
-      const goalKey = reportPriorities({ outcome: answers.outcome })[0].key;
-      assert.equal(report.priorities[0].key, goalKey, label);
-      const ranks = report.priorities.map((item) => rank(item.key, goalKey));
-      assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), label);
+      assert.equal(report.priorities.length, 3, label);
+      assert.equal(new Set(report.priorities.map((item) => item.key)).size, 3, label);
+      for (const item of report.priorities) {
+        assert.ok(["flows", "popup", "campaigns", "bottleneck"].includes(item.basis), label);
+        assert.ok(item.title && item.detail, label);
+      }
+      assert.ok(!GOAL_TITLES.includes(report.priorities[0].title), label);
       assert.equal(report.firstFix, report.priorities[0], label);
       assert.deepEqual(report.otherFixes, report.priorities.slice(1), label);
-      assert.equal(report.leaveWith.length, 3, label);
+      assert.equal(report.deliverables.length, 3, label);
       assert.ok(typeof report.cta === "string" && report.cta, label);
       assert.ok(["book", "soft"].includes(report.route), label);
+      assert.ok(["primary", "discretionary", "nurture"].includes(report.tier), label);
+      assert.ok(report.pitch, label);
       assert.ok(report.proof, label);
-      assert.ok(sessionAgenda(report).length >= 3, label);
+      assert.ok(sessionAgenda(report).length >= 4, label);
     }
   });
 });
 
 describe("klaviyo assessment booking", () => {
-  it("words the booking button for each kind of opportunity", () => {
-    assert.equal(bookingCta(revenueOpportunity({ share: "10-20", revenue: 200_000 })), "Walk me through my ~$40K");
-    assert.equal(bookingCta(revenueOpportunity({ share: "30-35", revenue: 200_000 })), "Walk me through my gap");
-    assert.equal(bookingCta(revenueOpportunity({ share: "unknown", revenue: 200_000 })), "Find my real number");
-    assert.equal(bookingCta(revenueOpportunity({ share: "35-plus", revenue: 200_000 })), "Show me what to work on next");
-    assert.equal(buildReport({ ...example, share: "unknown" }).cta, "Find my real number");
+  it("words the booking button for each kind of opportunity, with the scenario's figure", () => {
+    assert.equal(bookingCta(revenueOpportunity({ share: "10-20", revenue: 200_000 })), "Review my $40K Klaviyo opportunity");
+    assert.equal(bookingCta(revenueOpportunity({ share: "30-35", revenue: 200_000 })), "Review my $5K Klaviyo opportunity");
+    assert.equal(bookingCta(revenueOpportunity({ share: "unknown", revenue: 200_000 })), "Find my Klaviyo revenue opportunity");
+    assert.equal(bookingCta(revenueOpportunity({ share: "35-plus", revenue: 200_000 })), "Review my next Klaviyo growth opportunities");
+    assert.equal(buildReport({ ...example, share: "unknown" }).cta, "Find my Klaviyo revenue opportunity");
   });
 
   it("lets everyone book, at any revenue", () => {
@@ -601,11 +733,24 @@ describe("klaviyo assessment booking", () => {
     }
   });
 
-  it("only labels the booking with a route, from the revenue cutoff", () => {
+  it("labels the booking with a tier from revenue and commercial intent", () => {
+    assert.equal(leadTier(example), "primary");
+    assert.equal(leadTier({ ...example, revenue: BOOKING_REVENUE_CUTOFF }), "primary");
+    assert.equal(leadTier({ ...example, intent: "internal" }), "discretionary");
+    assert.equal(leadTier({ ...example, intent: "exploring" }), "discretionary");
+    assert.equal(leadTier({ ...example, revenue: 75_000 }), "discretionary");
+    assert.equal(leadTier({ ...example, revenue: 75_000, intent: "internal" }), "nurture");
+    assert.equal(leadTier({ ...example, revenue: 45_000 }), "nurture");
+    // Urgency is kept apart: it doesn't change the tier.
+    for (const urgency of QUESTIONS.urgency.options) assert.equal(leadTier({ ...example, urgency: urgency.value }), "primary", urgency.value);
     assert.equal(bookingRoute(example), "book");
-    assert.equal(bookingRoute({ ...example, revenue: BOOKING_REVENUE_CUTOFF }), "book");
     assert.equal(bookingRoute({ ...example, revenue: 95_000 }), "soft");
-    assert.equal(bookingRoute({ ...example, urgency: "just-looking" }), "soft");
+    assert.equal(bookingRoute({ ...example, intent: "exploring" }), "soft");
+  });
+
+  it("lists how they'd like to work in the agenda", () => {
+    const agenda = sessionAgenda(buildReport(example));
+    assert.deepEqual(agenda.at(-1), { label: "How you’d like to work", text: "What a specialist team owning Klaviyo would cover" });
   });
 
   it("builds a 30-minute Google Calendar link", () => {
@@ -658,9 +803,10 @@ describe("klaviyo assessment navigation", () => {
     assert.equal(canEnter("popup", { answers: { ...firstThree, flows: [] } }), false);
     assert.equal(canEnter("popup", { answers: { ...firstThree, flows: ["welcome"] } }), true);
     assert.equal(canEnter("missing", { answers: { ...firstThree, flows: ["welcome"], popup: "3-8" } }), false);
-    const { urgency, ...withoutUrgency } = example;
-    assert.equal(canEnter("email", { answers: withoutUrgency }), false);
-    assert.equal(canEnter("report", { answers: withoutUrgency }), false);
+    const { intent, ...withoutIntent } = example;
+    assert.equal(canEnter("email", { answers: withoutIntent }), false);
+    assert.equal(canEnter("report", { answers: withoutIntent }), false);
+    assert.equal(canEnter("intent", { answers: withoutIntent }), true);
     assert.equal(canEnter("report", { answers: example }), true);
   });
 
@@ -671,11 +817,12 @@ describe("klaviyo assessment navigation", () => {
   });
 
   it("skips the email screen going forward and back for a known lead", () => {
-    assert.equal(nextScreen("urgency", {}), "email");
+    assert.equal(nextScreen("urgency", {}), "intent");
+    assert.equal(nextScreen("intent", {}), "email");
     assert.equal(nextScreen("email", {}), "report");
     assert.equal(previousScreen("report", {}), "email");
-    assert.equal(nextScreen("urgency", { knownLead: true }), "report");
-    assert.equal(previousScreen("report", { knownLead: true }), "urgency");
+    assert.equal(nextScreen("intent", { knownLead: true }), "report");
+    assert.equal(previousScreen("report", { knownLead: true }), "intent");
   });
 
   it("steps through the value screens between the questions", () => {
@@ -701,17 +848,18 @@ describe("klaviyo assessment navigation", () => {
     assert.equal(furthestScreen({ answers: example, booked: true }), "booked");
   });
 
-  it("fills the progress bar over 14 steps, ending at the report", () => {
-    assert.equal(ASSESSMENT_SCREEN_COUNT, 14);
+  it("fills the progress bar over 15 steps, ending at the report", () => {
+    assert.equal(ASSESSMENT_SCREEN_COUNT, 15);
     assert.equal(stepNumber("share"), 1);
     assert.equal(stepNumber("urgency"), 13);
-    assert.equal(stepNumber("report"), 14);
+    assert.equal(stepNumber("intent"), 14);
+    assert.equal(stepNumber("report"), 15);
     assert.equal(stepNumber("email"), 0);
     assert.equal(stepNumber("book"), 0);
     assert.equal(progressFor("book"), 1);
-    assert.equal(progressFor("share"), 1 / 14);
+    assert.equal(progressFor("share"), 1 / 15);
     assert.equal(progressFor("report"), 1);
     assert.equal(progressFor("booked"), 1);
-    assert.ok(progressFor("email") > progressFor("urgency") && progressFor("email") < 1);
+    assert.ok(progressFor("email") > progressFor("intent") && progressFor("email") < 1);
   });
 });

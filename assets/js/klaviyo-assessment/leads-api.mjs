@@ -19,14 +19,22 @@ import { API_BASE } from './booking-api.mjs';
 // endpoint just means the visitor carries on with no lead.
 export const LEAD_LOOKUP_ENABLED = true;
 
-// Off until the answers endpoint exists. Answers still go to PostHog.
+// Off until the answers endpoint exists on the server and has been checked
+// end to end: a lead link and an anonymous session each land on the right
+// Essence Outbound contact, test sessions (test: true) are kept out of
+// reporting, and repeated events for one sessionId don't create duplicates.
+// Answers still go to PostHog meanwhile.
 export const ANSWERS_ENDPOINT_ENABLED = false;
 
 export const LEAD_URL = `${API_BASE}/assessment/lead`;
 export const ANSWERS_URL = `${API_BASE}/assessment/answers`;
 export const LOOKUP_TIMEOUT_MS = 3000;
 
-export const ANSWER_EVENTS = ['started', 'answered', 'completed', 'email_added', 'booking_started', 'booked'];
+// Together these tell apart: started but not finished, answered the early
+// commercial questions, completed without booking, started booking and
+// abandoned it (booking_started, maybe booking_failed, no booked), and booked.
+// Attendance and close come from the CRM, not this page.
+export const ANSWER_EVENTS = ['started', 'answered', 'completed', 'email_added', 'booking_started', 'booking_failed', 'booked'];
 
 const LEAD_CODE = /^[1-9]\d{0,17}-[\w-]{16}$/;
 
@@ -70,7 +78,13 @@ export async function lookupLead(code, { fetchImpl = globalThis.fetch, enabled =
 
 // What the answers endpoint receives. Always all the answers so far, so one
 // lost request doesn't matter.
-export function answersPayload({ sessionId, lead = null, version, event, screen, answers = {}, email = null, at = new Date() }) {
+//   snapshot: content.mjs assessmentSnapshot(): the answers as the founder
+//             saw them, the revenue scenario, the ranked priorities, owner,
+//             obstacle, goal, urgency, intent, tier and route. Self-reported:
+//             never to be quoted back as verified account performance.
+//   details:  the event's own properties (booking status, failure code...).
+//   test:     a ?test=true session, to keep out of reporting.
+export function answersPayload({ sessionId, lead = null, version, event, screen, answers = {}, email = null, snapshot = null, details = {}, test = false, at = new Date() }) {
   return {
     sessionId,
     lead: lead || null,
@@ -79,6 +93,9 @@ export function answersPayload({ sessionId, lead = null, version, event, screen,
     screen,
     answers,
     email: email || null,
+    snapshot: snapshot || null,
+    details: details && typeof details === 'object' ? details : {},
+    test: Boolean(test),
     at: (at instanceof Date ? at : new Date(at)).toISOString().replace(/\.\d{3}Z$/, 'Z'),
   };
 }

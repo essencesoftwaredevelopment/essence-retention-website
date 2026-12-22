@@ -38,6 +38,7 @@ import {
   SESSION_COPY,
   SHARE_HELP,
   answerSummary,
+  assessmentSnapshot,
   bookingRoute,
   buildReport,
   calendarFileUrl,
@@ -55,6 +56,7 @@ import {
   isSlider,
   isValidAnswer,
   leadLine,
+  leadTier,
   missingObservations,
   nextScreen,
   normalizeAnswer,
@@ -64,6 +66,8 @@ import {
   questionOptions,
   revenueAmount,
   revenueOpportunity,
+  scenarioNote,
+  scenarioRangeLine,
   sessionAgenda,
   stepNumber,
   toggleMultiple,
@@ -189,8 +193,9 @@ function newSessionId() {
 
 // The one place progress is recorded: PostHog as assessment_<event>, and the
 // answers endpoint (once it is switched on in leads-api.mjs) with every answer
-// so far. event: started, answered, completed, email_added, booking_started
-// or booked.
+// so far, the scenario, priorities and qualification (assessmentSnapshot).
+// event: started, answered, completed, email_added, booking_started,
+// booking_failed or booked. Test sessions (?test=true) are flagged.
 function record(event, properties = {}) {
   if (!state.sessionId) {
     state.sessionId = newSessionId();
@@ -205,6 +210,9 @@ function record(event, properties = {}) {
     screen: state.mode === 'flow' ? state.screen : 'landing',
     answers: givenAnswers(),
     email: knownLead() ? null : (state.email || state.contact.email || null),
+    snapshot: assessmentSnapshot(state.answers),
+    details: properties,
+    test: isTestBooking(),
   }));
 }
 
@@ -468,7 +476,7 @@ function render({ direction = 'forward', focus = true } = {}) {
     track('assessment_step_viewed', { step: state.screen, step_index: index || null });
     if (state.screen === 'report' && !state.completedTracked) {
       state.completedTracked = true;
-      record('completed', { ...answerProperties(), route: bookingRoute(state.answers) });
+      record('completed', { ...answerProperties(), route: bookingRoute(state.answers), tier: leadTier(state.answers) });
     }
   }
 
@@ -879,10 +887,11 @@ function renderProof(proof) {
 
 // ── Screen 4: the revenue opportunity ────────────────────────────────────────
 
-// Horizontal bars: [{ label, value, width (0–1), accent, badge }].
-function renderBars(rows, ariaLabel) {
+// Bars: [{ label, value, width (0–1), accent, badge }]. compact: shorter
+// columns, for a visual inside an observation card.
+function renderBars(rows, ariaLabel, { compact = false } = {}) {
   return `
-      <div class="ka-bars" role="img" aria-label="${escapeHtml(ariaLabel)}">
+      <div class="ka-bars${compact ? ' ka-bars--compact' : ''}" role="img" aria-label="${escapeHtml(ariaLabel)}">
         ${rows.map((row) => `
         <div class="ka-bars__row${row.accent ? ' is-accent' : ''}">
           <span class="ka-bars__value">${row.badge ? `<span class="ka-bars__badge">${escapeHtml(row.badge)}</span>` : ''}<span>${escapeHtml(row.value)}</span></span>
@@ -892,25 +901,36 @@ function renderBars(rows, ariaLabel) {
       </div>`;
 }
 
+// The small print under a scenario: the basis, and the $2M base when it
+// applies.
+function renderScenarioNote(opportunity) {
+  const note = scenarioNote(opportunity);
+  return note ? `<p class="ka-scenario__note">${escapeHtml(note)}</p>` : '';
+}
+
 // One estimate, "~$40K" a month and "~$480K" a year, from the middle of their
-// share band and their exact revenue (the same point as the "Klaviyo now" bar).
-// Page 4 and the report show the same figure.
+// share band and their exact revenue (the same point as the "Estimated
+// current Klaviyo revenue" bar), with the band's range under it. Page 4 and
+// the report show the same figures.
 function renderOpportunityFigure(opportunity) {
   const percent = formatPercent(BENCHMARK_SHARE);
 
   if (opportunity.kind === 'gap') {
     const { example } = opportunity;
-    const amount = countUp(Math.round(example.monthly), { prefix: '~$', compact: true });
+    // The headline figure is static: no count-up.
+    const amount = escapeHtml(`~$${formatCompact(Math.round(example.monthly))}`);
     return `
       <div class="ka-visual ka-scenario__hero">
-        <p class="ka-scenario__amount">${amount}</p>
-        <p class="ka-scenario__per">more Klaviyo-attributed revenue a month</p>
+        <p class="ka-scenario__amount">${amount} Added</p>
+        <p class="ka-scenario__per">${escapeHtml(OPPORTUNITY_COPY.per)}</p>
+        <p class="ka-scenario__range">${escapeHtml(scenarioRangeLine(opportunity))}</p>
       </div>
       ${renderBars([
-        { label: 'Klaviyo now', value: formatUsd(example.current), width: example.current / example.target },
-        { label: `At ${percent}`, value: formatUsd(example.target), width: 1, accent: true, badge: example.relativeIncrease ? `+${Math.round(example.relativeIncrease * 100)}%` : '' },
-      ], `Klaviyo-attributed revenue a month: ${formatUsd(example.current)} now, ${formatUsd(example.target)} at ${percent}`)}
-      <p class="ka-scenario__annual"><span><strong>~$${escapeHtml(formatCompact(Math.round(example.annual)))}</strong> a year</span></p>`;
+        { label: OPPORTUNITY_COPY.currentLabel, value: formatUsd(example.current), width: example.current / example.target },
+        { label: OPPORTUNITY_COPY.targetLabel, value: formatUsd(example.target), width: 1, accent: true, badge: example.relativeIncrease ? `+${Math.round(example.relativeIncrease * 100)}%` : '' },
+      ], `Klaviyo-attributed revenue a month: ${formatUsd(example.current)} estimated now, ${formatUsd(example.target)} at our ${percent} client average`)}
+      <p class="ka-scenario__annual"><span><strong>~$${escapeHtml(formatCompact(Math.round(example.annual)))}</strong> a year</span></p>
+      ${renderScenarioNote(opportunity)}`;
   }
 
   // "I'm not sure" on Q1: what 35% of their revenue would be.
@@ -919,14 +939,15 @@ function renderOpportunityFigure(opportunity) {
       <div class="ka-visual ka-scenario__hero">
         <p class="ka-scenario__amount">${countUp(Math.round(opportunity.potential), { prefix: '$', compact: true })}</p>
         <p class="ka-scenario__per">${escapeHtml(unknownShareLine(opportunity))}</p>
-      </div>`;
+      </div>
+      ${renderScenarioNote(opportunity)}`;
   }
 
   if (opportunity.kind === 'at-benchmark') {
     return `
       ${renderBars([
-        { label: 'You', value: '35%+', width: 1, accent: true },
-        { label: 'Our clients', value: percent, width: 1 },
+        { label: OPPORTUNITY_COPY.youLabel, value: '35%+', width: 1, accent: true },
+        { label: OPPORTUNITY_COPY.averageLabel, value: percent, width: 1 },
       ], `Klaviyo share of store revenue: 35% or more for you, ${percent} on average for our clients`)}
       ${renderTiles({ title: AT_BENCHMARK_LEAD, items: OPPORTUNITY_COPY.atBenchmarkNext })}`;
   }
@@ -954,6 +975,29 @@ function renderOpportunityScreen() {
 
 const STATUS_ICONS = { strength: 'circle-check', average: 'trending-up', investigate: 'circle-help', gap: 'circle-alert' };
 
+// An observation's visual: the popup comparison bars, or the most relevant
+// missing flows with why each matters.
+function renderObservationVisual(visual) {
+  if (!visual) return '';
+  if (visual.type === 'bars') {
+    return `
+          <div class="ka-observation__visual">
+            <p class="ka-visual__title">${escapeHtml(visual.title)}</p>
+            ${renderBars(visual.rows, visual.ariaLabel, { compact: true })}
+            <p class="ka-bars__note">${escapeHtml(visual.note)}</p>
+          </div>`;
+  }
+  if (visual.type === 'flows') {
+    return `
+          <ul class="ka-observation__visual ka-flow-gaps">${visual.items.map((item) => `
+            <li class="ka-flow-gap">${iconNode(item, 'ka-flow-gap__icon')}<span class="ka-flow-gap__text"><strong>${escapeHtml(item.label)}</strong> ${escapeHtml(item.why)}</span></li>`).join('')}
+          </ul>`;
+  }
+  return '';
+}
+
+// One card per area: the observation, its visual, why it matters and the
+// next step.
 function renderMissing() {
   const { title, observations } = missingObservations(state.answers);
   return `
@@ -967,8 +1011,11 @@ function renderMissing() {
             <span class="ka-observation__area">${escapeHtml(item.title)}</span>
             <span class="ka-observation__status">${renderIcon(STATUS_ICONS[item.status], 'ka-observation__status-icon')}${escapeHtml(MISSING_COPY.statusLabels[item.status])}</span>
           </div>
+          <h2 class="ka-observation__headline">${escapeHtml(item.headline)}</h2>
           <p class="ka-observation__said">${escapeHtml(item.said)}</p>
-          ${item.detail ? `<p class="ka-observation__next">${escapeHtml(item.detail)}</p>` : ''}
+          ${renderObservationVisual(item.visual)}
+          <p class="ka-observation__why">${escapeHtml(item.why)}</p>
+          <p class="ka-observation__next"><span class="ka-observation__next-label">${escapeHtml(MISSING_COPY.nextLabel)}</span>${escapeHtml(item.next)}</p>
         </li>`).join('')}
       </ul>
       ${continueButton()}
@@ -1031,11 +1078,10 @@ function submitEmail(form) {
   show('report');
 }
 
-// ── The report, with booking built in ────────────────────────────────────────
-// Order: the dollar gap, the first fix, booking (open times right here), what
-// they told us, the other two fixes, proof, and what they'll leave the call
-// with. The sticky footer button scrolls to the open times, and books once a
-// time is picked.
+// ── The report ───────────────────────────────────────────────────────────────
+// Order: the dollar gap, the first priority, the invitation (with what
+// they'll leave the call with), what they told us, the other priorities and
+// proof. Both buttons open the booking screen.
 
 function renderAgenda(report) {
   return `<ul class="ka-agenda">${sessionAgenda(report).map((item) => `
@@ -1132,14 +1178,19 @@ function renderBookingFields() {
       </div>`;
 }
 
-// The report's invitation: the dark panel with the agenda and a button to
-// the booking screen.
+// The report's invitation: the dark panel with what they'll leave the call
+// with, a line on their obstacle or how they'd like to work, the offer's
+// limits, and a button to the booking screen.
 function renderInvitation(report) {
   return `
       <section data-ka-reveal class="ka-session ka-session--book surface-dark" aria-labelledby="ka-session-title">
         <p class="ka-session__meta">${renderIcon('clock', 'ka-session__meta-icon')}${escapeHtml(SESSION_COPY.meta)}</p>
         <h2 data-ka-words class="ka-session__title" id="ka-session-title">${escapeHtml(SESSION_COPY.title)}</h2>
-        ${renderAgenda(report)}
+        ${report.pitch ? `<p class="ka-session__lead">${escapeHtml(report.pitch)}</p>` : ''}
+        <ul class="ka-session__outcomes">${report.deliverables.map((item) => `
+          <li>${escapeHtml(item.label)}</li>`).join('')}
+        </ul>
+        <p class="ka-session__offer">${escapeHtml(SESSION_COPY.offer)}</p>
         <div class="ka-actions">${bookButton(report)}</div>
       </section>`;
 }
@@ -1171,6 +1222,7 @@ function renderReport() {
       <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-first">
         <h2 data-ka-words class="ka-report__title" id="ka-r-first">${escapeHtml(REPORT_COPY.firstFixTitle)}</h2>
         ${renderPoints([report.firstFix])}
+        <p class="ka-report__note">${escapeHtml(REPORT_COPY.prioritiesNote)}</p>
       </section>
       ${renderInvitation(report)}
       <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-told">
@@ -1188,12 +1240,6 @@ function renderReport() {
       <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-proof">
         <h2 data-ka-words class="ka-report__title" id="ka-r-proof">${escapeHtml(REPORT_COPY.proofTitle)}</h2>
         ${renderProof(report.proof)}
-      </section>
-      <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-leave">
-        <h2 data-ka-words class="ka-report__title" id="ka-r-leave">${escapeHtml(REPORT_COPY.leaveWithTitle)}</h2>
-        <ul class="ka-leave">${report.leaveWith.map((item) => `
-          <li class="ka-leave__item">${iconNode(item, 'ka-leave__icon')}<span>${escapeHtml(item.label)}</span></li>`).join('')}
-        </ul>
       </section>
       <div class="ka-actions" data-ka-footer>${bookButton(report)}</div>
     </article>`;
@@ -1286,7 +1332,7 @@ function renderBooked() {
         <h2 id="ka-cover-title">We'll focus on</h2>
         ${renderAgenda(report)}
       </section>` : ''}
-      <p class="ka-booked__prep">${escapeHtml(BOOKED_COPY.prep)}</p>
+      <p class="ka-booked__prep">${escapeHtml(BOOKED_COPY.calendar)} ${escapeHtml(BOOKED_COPY.prep)}</p>
       ${isAndroid ? '' : `<p class="ka-inline-action"><a class="button button--link" href="${escapeHtml(googleCalendarUrl(booked.iso))}" target="_blank" rel="noopener">${escapeHtml(BOOKED_COPY.googleCalendar)}</a></p>`}
       <div class="ka-actions" data-ka-footer>
         <a class="button button--primary button--lg ka-button" href="${escapeHtml(calendarHref)}"${isAndroid ? ' target="_blank" rel="noopener"' : ''} data-action="add-to-calendar">${renderIcon('calendar-plus', 'ka-button__icon')}${escapeHtml(BOOKED_COPY.addToCalendar)}</a>
@@ -1473,7 +1519,7 @@ function toggleShareHelp(button) {
 function startBooking(from) {
   if (state.bookingStarted) return;
   state.bookingStarted = true;
-  record('booking_started', { route: bookingRoute(state.answers), from });
+  record('booking_started', { route: bookingRoute(state.answers), tier: leadTier(state.answers), from });
 }
 
 function handleClick(event) {
@@ -1681,8 +1727,6 @@ async function confirmBooking() {
       startIso: slot.iso,
       timezone: state.timezone,
       contact: state.contact,
-      revenueLabel: optionLabel('revenue', state.answers.revenue),
-      shareLabel: optionLabel('share', state.answers.share),
       answers: answerSummary(state.answers),
       lead: withLead ? state.lead.code : null,
     });
@@ -1700,16 +1744,20 @@ async function confirmBooking() {
       ...answerProperties(),
       revenue: revenueAmount(state.answers),
       route: bookingRoute(state.answers),
+      tier: leadTier(state.answers),
       meeting_start: slot.iso,
       timezone: state.timezone,
       booked_with_lead: withLead,
+      // false when Calendly only took the booking without the answers
+      // question: the answers then live only in the assessment record.
+      answers_in_calendly: result?.answersIncluded !== false,
       test: state.booked.test,
     });
     state.schedule.submitting = false;
     show('booked');
   } catch (error) {
     state.schedule.submitting = false;
-    track('assessment_booking_failed', { status: error?.status || null, code: error?.code || null });
+    record('booking_failed', { status: error?.status || null, code: error?.code || null });
     if (error?.code === 'lead-rejected') {
       // The booking endpoint doesn't take the code (yet): ask for the
       // details, starting from what the link told us.

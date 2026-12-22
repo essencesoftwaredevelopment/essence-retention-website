@@ -4,13 +4,15 @@
 // own Calendly event type, "Klaviyo Revenue Opportunity Session". /booking
 // stays on the old event. The booking sends three questions only: Phone,
 // Website (not for known leads) and "Klaviyo assessment answers", which holds
-// all 10 answers, revenue and Klaviyo share included, for whoever takes the
+// all 11 answers, revenue and Klaviyo share included, for whoever takes the
 // call.
 //
 // Before launch: make one real booking from /klaviyo-assessment and check it
-// lands on the new event with all 10 answers. If Calendly refuses the answers
+// lands on the new event with all 11 answers. If Calendly refuses the answers
 // question, bookSlot retries without it, so a booking never fails because of
-// it (that booking then carries no answers).
+// it. That booking then carries no answers: bookSlot returns
+// answersIncluded: false, and the "booked" event says so, so the answers
+// must come from the assessment record (leads-api.mjs) instead.
 //
 // Lead links: with a lead code, the server fills in name, email and website
 // (shields-outbound-fulfill). A server that doesn't accept the code yet
@@ -159,12 +161,18 @@ export async function bookSlot(details, { fetchImpl = globalThis.fetch } = {}) {
 
   // A lead booking has no last name, so some attempts are the same request:
   // send each distinct request once.
-  const bodies = [...new Set(BOOKING_ATTEMPTS.map((attempt) => JSON.stringify(bookingPayload(details, attempt))))];
+  const attempts = [];
+  for (const attempt of BOOKING_ATTEMPTS) {
+    const body = JSON.stringify(bookingPayload(details, attempt));
+    if (!attempts.some((item) => item.body === body)) {
+      attempts.push({ body, answersIncluded: attempt.withAnswers && Boolean(details.answers?.length) });
+    }
+  }
 
   let response;
   let data = {};
   let message = '';
-  for (const body of bodies) {
+  for (const { body, answersIncluded } of attempts) {
     response = await fetchImpl(BOOK_URL, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -172,7 +180,7 @@ export async function bookSlot(details, { fetchImpl = globalThis.fetch } = {}) {
     });
     data = await response.json().catch(() => ({}));
     message = String(data?.error || data?.message || '');
-    if (response.ok) return data;
+    if (response.ok) return { ...data, answersIncluded };
     if (!(response.status === 400 || response.status === 422) || isSlotError(response.status, message)) break;
   }
 

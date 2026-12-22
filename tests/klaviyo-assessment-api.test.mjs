@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { answerSummary } from "../assets/js/klaviyo-assessment/content.mjs";
+import { answerSummary, assessmentSnapshot } from "../assets/js/klaviyo-assessment/content.mjs";
 import {
   API_BASE,
   BOOKING_ATTEMPTS,
@@ -36,6 +36,7 @@ const answers = {
   bottleneck: "partner",
   outcome: "repeat",
   urgency: "asap",
+  intent: "restructure",
 };
 
 // A fetch Response stand-in. body undefined: the server sent something that isn't JSON.
@@ -171,7 +172,7 @@ describe("klaviyo assessment answer tracking", () => {
   });
 
   it("sends the brief's fields and nothing else", () => {
-    assert.deepEqual(Object.keys(payload).sort(), ["answers", "at", "email", "event", "lead", "screen", "sessionId", "version"]);
+    assert.deepEqual(Object.keys(payload).sort(), ["answers", "at", "details", "email", "event", "lead", "screen", "sessionId", "snapshot", "test", "version"]);
     assert.deepEqual(payload, {
       sessionId: "s-123",
       lead: CODE,
@@ -180,8 +181,26 @@ describe("klaviyo assessment answer tracking", () => {
       screen: "popup",
       answers: { share: "10-20", revenue: 200_000, popup: "under-3" },
       email: null,
+      snapshot: null,
+      details: {},
+      test: false,
       at: "2026-12-28T15:04:05Z",
     });
+  });
+
+  it("carries the scenario, priorities and qualification for the sales team", () => {
+    const snapshot = assessmentSnapshot(answers);
+    const full = answersPayload({ sessionId: "s-9", version: "v5", event: "completed", screen: "report", answers, snapshot, details: { route: "book" }, test: true, at: "2026-12-28T15:04:05Z" });
+    assert.equal(full.test, true);
+    assert.deepEqual(full.details, { route: "book" });
+    assert.equal(full.snapshot.summary.length, answerSummary(answers).length);
+    assert.equal(full.snapshot.scenario.kind, "gap");
+    assert.equal(full.snapshot.scenario.gapMonthly, 40_000);
+    assert.equal(full.snapshot.scenario.gapAnnual, 480_000);
+    assert.equal(full.snapshot.priorities.length, 3);
+    for (const key of ["owner", "bottleneck", "outcome", "urgency", "intent", "tier", "route"]) assert.ok(full.snapshot[key], key);
+    assert.equal(assessmentSnapshot({}), null);
+    assert.deepEqual(assessmentSnapshot({ share: "10-20" }).priorities, []);
   });
 
   it("sends null for a missing lead and email", () => {
@@ -211,7 +230,7 @@ describe("klaviyo assessment answer tracking", () => {
   });
 
   it("sends every event the brief lists, and refuses others", () => {
-    for (const event of ["started", "answered", "completed", "email_added", "booking_started", "booked"]) {
+    for (const event of ["started", "answered", "completed", "email_added", "booking_started", "booking_failed", "booked"]) {
       const fetchImpl = fakeFetch(reply(200, {}));
       sendAnswers({ ...payload, event }, { fetchImpl, enabled: true });
       assert.equal(fetchImpl.calls.length, 1, event);
@@ -246,13 +265,13 @@ describe("klaviyo assessment booking request", () => {
     answers: answerSummary(answers),
   };
 
-  it("sends all 10 answers with the booking", () => {
+  it("sends all 11 answers with the booking", () => {
     const payload = bookingPayload(details);
     const entry = answerFor(payload, "Klaviyo assessment answers");
     assert.equal(CALENDLY_QUESTIONS.assessment, "Klaviyo assessment answers");
     assert.ok(entry, "no answers entry");
     const lines = entry.split("\n");
-    assert.equal(lines.length, 10);
+    assert.equal(lines.length, 11);
     for (const { question, answer } of answerSummary(answers)) assert.ok(lines.includes(`${question}: ${answer}`), question);
     assert.ok(entry.includes("Our agency isn't delivering"));
   });
@@ -316,7 +335,7 @@ describe("klaviyo assessment booking", () => {
 
   it("books on the first try when the server accepts it", async () => {
     const fetchImpl = fakeFetch(reply(200, { ok: true, uri: "event-1" }));
-    assert.deepEqual(await bookSlot(details, { fetchImpl }), { ok: true, uri: "event-1" });
+    assert.deepEqual(await bookSlot(details, { fetchImpl }), { ok: true, uri: "event-1", answersIncluded: true });
     assert.equal(fetchImpl.calls.length, 1);
     assert.equal(fetchImpl.calls[0].url, BOOK_URL);
     assert.equal(fetchImpl.calls[0].init.method, "POST");
@@ -334,9 +353,19 @@ describe("klaviyo assessment booking", () => {
 
   it("stops retrying once an attempt works", async () => {
     const fetchImpl = fakeFetch(reply(400, { error: "lastName is required" }), reply(201, { uri: "event-2" }));
-    assert.deepEqual(await bookSlot(details, { fetchImpl }), { uri: "event-2" });
+    assert.deepEqual(await bookSlot(details, { fetchImpl }), { uri: "event-2", answersIncluded: true });
     assert.equal(fetchImpl.calls.length, 2);
     assert.equal(fetchImpl.calls[1].body.lastName, "-");
+  });
+
+  it("says when Calendly only took the booking without the answers", async () => {
+    const fetchImpl = fakeFetch(
+      reply(400, { error: "lastName is required" }),
+      reply(422, { error: "Unknown question" }),
+      reply(201, { uri: "event-3" }),
+    );
+    assert.deepEqual(await bookSlot(details, { fetchImpl }), { uri: "event-3", answersIncluded: false });
+    assert.equal(answerFor(fetchImpl.calls[2].body, CALENDLY_QUESTIONS.assessment), undefined);
   });
 
   it("stops on a taken slot and says so", async () => {
