@@ -10,7 +10,8 @@
 //
 // The journey follows the 22 December 2026 brief: 3 questions + value,
 // 3 questions + value, 2 questions + value, 2 questions, an email screen for
-// visitors without a lead link, then the report with booking built in.
+// visitors without a lead link, the report, then a booking screen (open
+// times and details together).
 // Proof: Angel Ruche may be named on this page only (not the homepage).
 
 // ── Screens, in order ────────────────────────────────────────────────────────
@@ -32,13 +33,15 @@ export const SCREENS = [
   // Only for visitors without a recognized lead link. Not counted in the steps.
   { id: 'email', kind: 'email' },
   { id: 'report', kind: 'report' },
+  // Open times and details on one screen, after the report. Not counted.
+  { id: 'book', kind: 'book' },
   { id: 'booked', kind: 'booked' },
 ];
 
 export const SCREEN_IDS = SCREENS.map((screen) => screen.id);
 
 // The counted steps: every screen up to the report, without the email screen.
-const COUNTED_SCREENS = SCREEN_IDS.filter((id) => id !== 'email' && id !== 'booked');
+const COUNTED_SCREENS = SCREEN_IDS.filter((id) => !['email', 'book', 'booked'].includes(id));
 export const ASSESSMENT_SCREEN_COUNT = COUNTED_SCREENS.length;
 
 // ESSENCE's average Klaviyo-attributed share of store revenue across clients,
@@ -104,6 +107,8 @@ export const QUESTIONS = {
     options: [
       { value: 'welcome', label: 'Welcome', icon: 'mail', flow: true },
       { value: 'abandoned-cart', label: 'Abandoned cart', icon: 'shopping-cart', flow: true },
+      { value: 'abandoned-checkout', label: 'Abandoned checkout', icon: 'shopping-bag', flow: true },
+      { value: 'site-abandonment', label: 'Site abandonment', icon: 'house', flow: true },
       { value: 'browse-abandonment', label: 'Browse abandonment', icon: 'eye', flow: true },
       { value: 'post-purchase', label: 'Post-purchase', icon: 'package', flow: true },
       { value: 'win-back', label: 'Win-back', icon: 'repeat', flow: true },
@@ -176,8 +181,9 @@ export const QUESTIONS = {
 
 export const QUESTION_IDS = Object.keys(QUESTIONS);
 
-// The five core flows Q4 asks about, in order.
+// The core flows Q4 asks about, in order.
 export const CORE_FLOWS = QUESTIONS.flows.options.filter((option) => option.flow);
+const CORE_FLOW_COUNT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][CORE_FLOWS.length] ?? String(CORE_FLOWS.length);
 
 // Q8's answers depend on Q7 (who is responsible): the same answer values, so
 // screen 11 and the report still key off them, worded for that owner, in the
@@ -472,7 +478,8 @@ export const PERCEPTION_LEAD = {
 export const AT_BENCHMARK_LEAD = 'So the opportunity is in sustaining it. Worth checking next:';
 
 // ── Screen 8: what they told us, and what's missing (Q4–Q6) ──────────────────
-// status: strength, investigate (not sure) or gap. said: the echo on the card.
+// status: strength, average (typical, not good), investigate (not sure) or
+// gap. Only strength counts as working. said: the echo on the card.
 // detail: what's missing, or the benchmark. told: how the report repeats it.
 
 export const CHECK_ON_CALL = "We'll check this on the call.";
@@ -503,11 +510,13 @@ function flowsObservation(answers) {
   }
   const missing = missingFlows(answers);
   if (live.includes('none')) {
-    return { status: 'gap', said: 'None of the five core flows are live.', detail: listSentence('Not live yet', missing), told: 'None of the five core flows are live.' };
+    const said = `None of the ${CORE_FLOW_COUNT} core flows are live.`;
+    return { status: 'gap', said, detail: listSentence('Not live yet', missing), told: said };
   }
   const liveLabels = CORE_FLOWS.filter((flow) => live.includes(flow.value)).map((flow) => flow.label);
   if (!missing.length) {
-    return { status: 'strength', said: 'All five core flows are live.', detail: 'Tune entry rules, relevance and timing rather than rebuilding.', told: 'All five core flows are live.' };
+    const said = `All ${CORE_FLOW_COUNT} core flows are live.`;
+    return { status: 'strength', said, detail: 'Tune entry rules, relevance and timing rather than rebuilding.', told: said };
   }
   return {
     status: 'gap',
@@ -519,7 +528,8 @@ function flowsObservation(answers) {
 
 const POPUP_OBSERVATIONS = {
   'under-3': { status: 'gap', said: 'Under 3% of people who see your popup sign up.', told: 'Under 3% of people who see your popup sign up.' },
-  '3-8': { status: 'strength', said: '3% to 8% of people who see your popup sign up.', told: '3% to 8% of people who see your popup sign up.' },
+  // Typical, not good: never marked as working.
+  '3-8': { status: 'average', said: '3% to 8% of people who see your popup sign up.', told: '3% to 8% of people who see your popup sign up.' },
   'over-8': { status: 'strength', said: 'Over 8% of people who see your popup sign up.', told: 'Over 8% of people who see your popup sign up.' },
   none: { status: 'gap', said: "You don't have a popup.", told: "You don't have a popup." },
   [NOT_SURE]: { status: 'investigate', said: CHECK_ON_CALL, told: "You're not sure of your popup sign-up rate." },
@@ -547,7 +557,7 @@ function areaObservation(id, answers) {
 export const MISSING_COPY = {
   title: "Here's what you told us, and what's missing.",
   matureTitle: 'Your foundations look strong. Here’s where we’d look next.',
-  statusLabels: { strength: 'Working', investigate: 'To check', gap: 'Missing' },
+  statusLabels: { strength: 'Working', average: 'Room to grow', investigate: 'To check', gap: 'Missing' },
 };
 
 export function missingObservations(answers = {}) {
@@ -703,7 +713,8 @@ export function executionScreen(answers = {}) {
   if (!answers.owner || !bottleneck) return null;
   const visuals = [DIVISION_OF_WORK];
   if (bottleneck.example) visuals.push(bottleneck.example);
-  return { title: bottleneck.title, visuals, proof: proofFor(answers) };
+  // No proof on this screen: it read as out of place. Proof stays in the report.
+  return { title: bottleneck.title, visuals };
 }
 
 // ── The report (all 10 answers) ──────────────────────────────────────────────
@@ -741,7 +752,7 @@ const PRIORITIES = {
   profitability: { title: 'Protect margin', detail: 'Segment offers by behavior, so discounts go where they change a decision.' },
   handover: { title: 'Agree what to hand over', detail: 'Decide which work a specialist team takes on, to ease the execution load.' },
   listValue: { title: 'Get more from your list', detail: 'Segment by engagement and lifecycle stage, so each send fits who gets it.' },
-  coreFlows: { title: 'Build the core flows', detail: 'Welcome, abandoned cart, browse abandonment, post-purchase and win-back.' },
+  coreFlows: { title: 'Build the core flows', detail: `${CORE_FLOWS.slice(0, -1).map((flow, i) => (i ? flow.label.toLowerCase() : flow.label)).join(', ')} and ${CORE_FLOWS.at(-1).label.toLowerCase()}.` },
   inventory: { title: "Map what's live", detail: 'Inventory live flows and their activity before deciding what to change.' },
   popupLift: { title: 'Lift popup sign-ups', detail: `${POPUP_BENCHMARK} Test the offer, timing and design.` },
   popupAdd: { title: 'Add a sign-up popup', detail: `Capture more visitors before they leave. ${POPUP_BENCHMARK}` },
@@ -832,15 +843,14 @@ export const REPORT_COPY = {
   leaveWithTitle: "What you'll leave the call with",
 };
 
-// The main booking button, from the opportunity. "Walk me through my $30K to
-// $50K" when there's a range; the sticky button uses it until a time is
-// picked.
+// The report's booking button, from the opportunity. "Walk me through my
+// $30K to $50K" when there's a range. It opens the booking screen.
 export function bookingCta(opportunity) {
   if (!opportunity) return SESSION_COPY.cta;
   if (opportunity.kind === 'unknown-share') return 'Find my real number';
   if (opportunity.kind === 'at-benchmark') return 'Show me what to work on next';
   const { low, high } = opportunity.monthly;
-  if (low !== null && high !== null) return `Walk me through my $${formatCompact(low)} to $${formatCompact(high)}`;
+  if (low !== null && high !== null) return `Walk me through my ~$${formatCompact(opportunity.example.monthly)}`;
   return 'Walk me through my gap';
 }
 
@@ -905,6 +915,7 @@ export const SESSION_COPY = {
   title: "Let's turn your priorities into a Klaviyo growth plan.",
   meta: `${SESSION_MINUTES} minutes with a retention specialist`,
   cta: 'Book my revenue opportunity session',
+  bookTitle: 'Pick a time that works for you',
   pickTime: 'Pick a time',
   detailsTitle: 'Your details',
   leadNotYou: 'Not you?',
@@ -973,11 +984,11 @@ export function canEnter(screenId, { answers = {}, knownLead = false, booked = f
 }
 
 // The furthest screen that can be entered: where a returning visitor resumes.
-// The email screen is never a resume point past the report.
+// The email and booking screens are never resume points: they get the report.
 export function furthestScreen(context = {}) {
   let furthest = SCREEN_IDS[0];
   for (const id of SCREEN_IDS) {
-    if (id !== 'email' && canEnter(id, context)) furthest = id;
+    if (id !== 'email' && id !== 'book' && canEnter(id, context)) furthest = id;
   }
   return furthest;
 }
@@ -1003,15 +1014,15 @@ export function nextScreen(screenId, context = {}) {
 }
 
 // The step number shown in the bar (1 to ASSESSMENT_SCREEN_COUNT), or 0 for
-// the email and confirmation screens.
+// the email, booking and confirmation screens.
 export function stepNumber(screenId) {
   return COUNTED_SCREENS.indexOf(screenId) + 1;
 }
 
 // Progress through the assessment, 0 to 1. The email screen sits just before
-// the report; the confirmation shows a full bar.
+// the report; booking and the confirmation show a full bar.
 export function progressFor(screenId) {
-  if (screenId === 'booked') return 1;
+  if (screenId === 'book' || screenId === 'booked') return 1;
   if (screenId === 'email') return (ASSESSMENT_SCREEN_COUNT - 0.5) / ASSESSMENT_SCREEN_COUNT;
   const step = stepNumber(screenId);
   return step ? step / ASSESSMENT_SCREEN_COUNT : 0;

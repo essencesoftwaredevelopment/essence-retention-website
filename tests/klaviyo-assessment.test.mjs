@@ -28,6 +28,7 @@ import {
   isAnswerAllowed,
   isValidAnswer,
   missingFlows,
+  MISSING_COPY,
   missingObservations,
   nextScreen,
   normalizeAnswer,
@@ -46,13 +47,13 @@ import {
 import { parseSessionStart, sessionCalendarResponse, sessionIcs } from "../lib/session-calendar.mjs";
 
 // A full journey: $200k a month at 10–20%, not getting the results it should,
-// three of the five flows live, a weak popup, 2 or 3 campaigns a month, an
+// five of the seven flows live, a weak popup, 2 or 3 campaigns a month, an
 // in-house team short on time, after more retention revenue, as soon as possible.
 const example = {
   share: "10-20",
   revenue: 200_000,
   perception: "underperforming",
-  flows: ["welcome", "abandoned-cart", "browse-abandonment"],
+  flows: ["welcome", "abandoned-cart", "abandoned-checkout", "site-abandonment", "browse-abandonment"],
   popup: "under-3",
   campaigns: "2-3-month",
   owner: "in-house",
@@ -75,7 +76,7 @@ const oldExample = {
   path: "support",
 };
 
-const ALL_FLOWS = ["welcome", "abandoned-cart", "browse-abandonment", "post-purchase", "win-back"];
+const ALL_FLOWS = ["welcome", "abandoned-cart", "abandoned-checkout", "site-abandonment", "browse-abandonment", "post-purchase", "win-back"];
 
 const close = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 0.01, `${label}: ${actual} != ${expected}`);
 const labels = (id) => QUESTIONS[id].options.map((option) => option.label);
@@ -98,8 +99,18 @@ describe("klaviyo assessment questions", () => {
       "flows", "popup", "campaigns", "missing",
       "owner", "bottleneck", "execution",
       "outcome", "urgency",
-      "email", "report", "booked",
+      "email", "report", "book", "booked",
     ]);
+  });
+
+  it("books on one screen after the report, with times and details together", () => {
+    assert.ok(!SCREEN_IDS.includes("details"));
+    assert.ok(!SCREEN_IDS.includes("schedule"));
+    assert.equal(nextScreen("report", {}), "book");
+    assert.equal(previousScreen("book", {}), "report");
+    const { urgency, ...withoutUrgency } = example;
+    assert.equal(canEnter("book", { answers: withoutUrgency }), false);
+    assert.equal(canEnter("book", { answers: example }), true);
   });
 
   it("has no separate details or schedule screens", () => {
@@ -167,6 +178,8 @@ describe("klaviyo assessment questions", () => {
     assert.deepEqual(labels("flows"), [
       "Welcome",
       "Abandoned cart",
+      "Abandoned checkout",
+      "Site abandonment",
       "Browse abandonment",
       "Post-purchase",
       "Win-back",
@@ -236,7 +249,7 @@ describe("klaviyo assessment questions", () => {
     const summary = answerSummary(example);
     assert.equal(summary.length, 10);
     assert.deepEqual(summary.map((item) => item.question), QUESTION_IDS.map((id) => QUESTIONS[id].title));
-    assert.equal(summary[3].answer, "Welcome, Abandoned cart, Browse abandonment");
+    assert.equal(summary[3].answer, "Welcome, Abandoned cart, Abandoned checkout, Site abandonment, Browse abandonment");
     assert.equal(summary[7].answer, "Our team doesn't have enough time");
   });
 });
@@ -369,7 +382,7 @@ describe("klaviyo assessment what's missing", () => {
   it("names the flows they didn't tick", () => {
     assert.deepEqual(missingFlows(example), ["Post-purchase", "Win-back"]);
     assert.equal(area(example, "flows").detail, "Not live yet: Post-purchase, Win-back.");
-    assert.deepEqual(missingFlows({ flows: ["none"] }), ["Welcome", "Abandoned cart", "Browse abandonment", "Post-purchase", "Win-back"]);
+    assert.deepEqual(missingFlows({ flows: ["none"] }), ["Welcome", "Abandoned cart", "Abandoned checkout", "Site abandonment", "Browse abandonment", "Post-purchase", "Win-back"]);
     assert.deepEqual(missingFlows({ flows: ALL_FLOWS }), []);
   });
 
@@ -421,8 +434,9 @@ describe("klaviyo assessment execution screen", () => {
     assert.equal(executionScreen({ owner: "nobody", bottleneck: "nothing" }).visuals.length, 1);
   });
 
-  it("uses Angel Ruche as proof at $100k+ and Linear Bar below", () => {
-    assert.equal(executionScreen({ ...example }).proof, PROOF.angelRuche);
+  it("shows no proof on the execution screen, and picks Angel Ruche at $100k+ and Linear Bar below for the report", () => {
+    assert.equal(executionScreen({ ...example }).proof, undefined);
+    assert.equal(executionScreen({ ...example, revenue: 95_000 }).proof, undefined);
     assert.equal(proofFor({ ...example, revenue: 100_000 }), PROOF.angelRuche);
     assert.equal(proofFor({ ...example, revenue: 95_000 }), PROOF.linear);
     assert.equal(proofFor({ ...example, revenue: 1_000 }), PROOF.linear);
@@ -438,7 +452,7 @@ describe("klaviyo assessment report", () => {
     assert.ok(report.told.map(withoutStop).includes("Our team doesn't have enough time"));
     assert.deepEqual(report.priorities.map((item) => item.key), ["revenueChannel", "missingFlows", "popupLift"]);
     assert.equal(report.opportunity.kind, "gap");
-    assert.equal(report.cta, "Walk me through my $30K to $50K");
+    assert.equal(report.cta, "Walk me through my ~$40K");
   });
 
   it("always tells them their Q8 obstacle, even when all three process answers are gaps", () => {
@@ -450,10 +464,20 @@ describe("klaviyo assessment report", () => {
   });
 
   it("lists strengths separately and never invents gaps", () => {
-    const report = buildReport({ ...example, flows: ALL_FLOWS, popup: "3-8", campaigns: "1-2-week", bottleneck: "nothing" });
+    const report = buildReport({ ...example, flows: ALL_FLOWS, popup: "over-8", campaigns: "1-2-week", bottleneck: "nothing" });
     assert.equal(report.told.length, 1);
     assert.equal(report.working.length, 4);
     assert.ok(report.priorities.length >= 2);
+  });
+
+  it("never counts a 3% to 8% popup as working", () => {
+    const popup = missingObservations({ ...example, popup: "3-8" }).observations.find((item) => item.id === "popup");
+    assert.equal(popup.status, "average");
+    assert.equal(MISSING_COPY.statusLabels.average, "Room to grow");
+    assert.equal(missingObservations({ flows: ALL_FLOWS, popup: "3-8", campaigns: "1-2-week" }).mature, false);
+    const report = buildReport({ ...example, flows: ALL_FLOWS, popup: "3-8", campaigns: "1-2-week", bottleneck: "nothing" });
+    assert.ok(report.told.includes("3% to 8% of people who see your popup sign up."));
+    assert.ok(!report.working.includes("3% to 8% of people who see your popup sign up."));
   });
 
   it("orders priorities: goal, missing flows, popup, campaigns, then the obstacle", () => {
@@ -559,7 +583,7 @@ describe("klaviyo assessment report", () => {
 
 describe("klaviyo assessment booking", () => {
   it("words the booking button for each kind of opportunity", () => {
-    assert.equal(bookingCta(revenueOpportunity({ share: "10-20", revenue: 200_000 })), "Walk me through my $30K to $50K");
+    assert.equal(bookingCta(revenueOpportunity({ share: "10-20", revenue: 200_000 })), "Walk me through my ~$40K");
     assert.equal(bookingCta(revenueOpportunity({ share: "30-35", revenue: 200_000 })), "Walk me through my gap");
     assert.equal(bookingCta(revenueOpportunity({ share: "unknown", revenue: 200_000 })), "Find my real number");
     assert.equal(bookingCta(revenueOpportunity({ share: "35-plus", revenue: 200_000 })), "Show me what to work on next");
@@ -665,7 +689,7 @@ describe("klaviyo assessment navigation", () => {
   it("reaches the confirmation only after booking", () => {
     assert.equal(canEnter("booked", { answers: example }), false);
     assert.equal(canEnter("booked", { answers: example, booked: true }), true);
-    assert.equal(nextScreen("report", {}), null);
+    assert.equal(nextScreen("book", {}), null);
   });
 
   it("resumes at the furthest screen that can be entered", () => {
@@ -683,6 +707,8 @@ describe("klaviyo assessment navigation", () => {
     assert.equal(stepNumber("urgency"), 13);
     assert.equal(stepNumber("report"), 14);
     assert.equal(stepNumber("email"), 0);
+    assert.equal(stepNumber("book"), 0);
+    assert.equal(progressFor("book"), 1);
     assert.equal(progressFor("share"), 1 / 14);
     assert.equal(progressFor("report"), 1);
     assert.equal(progressFor("booked"), 1);

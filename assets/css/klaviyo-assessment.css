@@ -2190,13 +2190,23 @@ button:disabled > .ka-haptic {
   }
 }
 
-/* ========== January changes: unset slider, email screen, booking in the
-   report, "what you'll leave the call with" ========== */
+/* ========== January changes: unset slider, email screen, booking screen,
+   "what you'll leave the call with" ========== */
 
 /* Revenue starts with no amount: a quiet thumb and a prompt until moved. */
 .ka-slider.is-unset .ka-slider__value {
   color: var(--muted-foreground);
   font-weight: 300;
+}
+
+/* No gradient until an amount is chosen: a plain track under the resting
+   thumb, so nothing looks selected or out of line with it. */
+.ka-slider.is-unset .ka-slider__input::-webkit-slider-runnable-track {
+  background: var(--muted);
+}
+
+.ka-slider.is-unset .ka-slider__input::-moz-range-progress {
+  background: transparent;
 }
 
 .ka-slider.is-unset .ka-slider__input::-webkit-slider-thumb {
@@ -2235,11 +2245,9 @@ button:disabled > .ka-haptic {
   }
 }
 
-/* Booking inside the dark report panel. */
+/* The booking screen: open times, then the details. The day and time
+   buttons and fields use the light styles above. */
 .ka-booking {
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
   scroll-margin-top: 24px;
 }
 
@@ -2247,105 +2255,36 @@ button:disabled > .ka-haptic {
   outline: none;
 }
 
+.ka-booking--details {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ka-hairline);
+}
+
 .ka-booking__title {
   margin: 0;
-  color: #ffffff;
+  color: var(--foreground);
   font-size: 1.0625rem;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
-.ka-booking__zone,
 .ka-booking__note {
-  margin: 6px 0 0;
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 0.8125rem;
-  font-weight: 300;
-}
-
-.ka-booking__note {
-  margin-top: 12px;
-  color: var(--ka-accent-light);
+  margin: 12px 0 0;
+  color: var(--ka-accent-ink);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .ka-booking__lead {
   margin: 14px 0 0;
-  color: #ffffff;
+  color: var(--foreground);
   font-size: 0.9375rem;
   font-weight: 300;
 }
 
-.ka-booking .ka-scheduler {
-  margin-top: 20px;
-}
-
 .ka-booking .ka-fields {
   margin-top: 18px;
-}
-
-.ka-booking .ka-scheduler__title,
-.ka-booking .ka-field__label {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.ka-booking .ka-field__help,
-.ka-booking .ka-status {
-  color: rgba(255, 255, 255, 0.66);
-}
-
-.ka-booking .ka-status a {
-  color: #ffffff;
-}
-
-.ka-booking .ka-day,
-.ka-booking .ka-time {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.ka-booking .ka-day:hover,
-.ka-booking .ka-time:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.ka-booking .ka-day.is-selected,
-.ka-booking .ka-time.is-selected {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #0c0a12;
-}
-
-.ka-booking .ka-day:focus-visible,
-.ka-booking .ka-time:focus-visible {
-  outline-color: #ffffff;
-}
-
-.ka-booking .ka-field__input {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.ka-booking .ka-field__input:focus {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
-}
-
-.ka-booking .ka-field__error {
-  color: #fca5a5;
-}
-
-.ka-booking .ka-field.is-invalid .ka-field__input {
-  border-color: #fca5a5;
-}
-
-/* Dates scroll sideways on phones: inside the panel, bleed to its padding. */
-@media (max-width: 719px) {
-  .ka-booking .ka-scheduler__days .ka-scheduler__list {
-    margin-inline: calc(-1 * clamp(28px, 5vw, 48px));
-    padding-inline: clamp(28px, 5vw, 48px);
-  }
 }
 
 .ka-not-you {

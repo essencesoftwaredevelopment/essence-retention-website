@@ -1,15 +1,16 @@
 // Calendly availability and booking for the Klaviyo assessment.
 //
-// Uses the same proxy endpoints and Calendly event type as /booking
-// (assets/js/booking.js), so bookings land in the same calendar. The answers
-// are sent under the event type's existing question texts, plus one more
-// entry with all 10 assessment answers for whoever takes the call.
+// Uses the same proxy endpoints as /booking (assets/js/booking.js), but its
+// own Calendly event type, "Klaviyo Revenue Opportunity Session". /booking
+// stays on the old event. The booking sends three questions only: Phone,
+// Website (not for known leads) and "Klaviyo assessment answers", which holds
+// all 10 answers, revenue and Klaviyo share included, for whoever takes the
+// call.
 //
 // Before launch: make one real booking from /klaviyo-assessment and check it
-// in Calendly. The assessment sends revenue as an amount ("$85,000 a month"),
-// not one of /booking's ranges, and does not ask list size. If Calendly
-// refuses the extra "Klaviyo assessment answers" question, bookSlot retries
-// without it, so a booking never fails because of it.
+// lands on the new event with all 10 answers. If Calendly refuses the answers
+// question, bookSlot retries without it, so a booking never fails because of
+// it (that booking then carries no answers).
 //
 // Lead links: with a lead code, the server fills in name, email and website
 // (shields-outbound-fulfill). A server that doesn't accept the code yet
@@ -22,18 +23,15 @@
 export const API_BASE = 'https://api.shieldsoutboundserver.org/api/clients/essence-retention';
 export const AVAILABILITY_URL = `${API_BASE}/calendly/available-times`;
 export const BOOK_URL = `${API_BASE}/calendly/book`;
-export const CALENDLY_EVENT_TYPE = '30336f6d-1955-4c5f-ad3c-49f319bd61e3';
+// "Klaviyo Revenue Opportunity Session". Not /booking's event.
+export const CALENDLY_EVENT_TYPE = '91626469-89ec-47c8-ae5d-3adc2f910951';
 
 export const CALENDLY_QUESTIONS = {
   phone: 'Phone',
   website: 'Website',
-  listSize: 'How big is the email list within your Klaviyo/Email Sending Provider',
-  revenue: 'Current D2C Revenue Per Month (USD, Approximate)',
-  emailPct: 'What percentage of revenue is coming from Klaviyo/Email Sending Provider?',
   assessment: 'Klaviyo assessment answers',
 };
 
-const NOT_ASKED = 'Not asked (Klaviyo assessment)';
 const WINDOW_DAYS = 7;
 export const MAX_DAYS_AHEAD = 56;
 
@@ -122,18 +120,13 @@ function isSlotError(status, message) {
   return status === 400 && /available|slot/i.test(message);
 }
 
-// details: { startIso, timezone, contact, revenueLabel, shareLabel, answers, lead }
+// details: { startIso, timezone, contact, answers, lead }
 // answers: [{ question, answer }] for every question answered.
 // lead: a lead code. The server then fills in name, email and website, so
 // they're left out here.
-export function bookingPayload({ startIso, timezone, contact = {}, revenueLabel, shareLabel, answers = [], lead = null }, { lastName = '', withAnswers = true } = {}) {
+export function bookingPayload({ startIso, timezone, contact = {}, answers = [], lead = null }, { lastName = '', withAnswers = true } = {}) {
   const questionsAndAnswers = [{ question: CALENDLY_QUESTIONS.phone, answer: contact.phone }];
   if (!lead) questionsAndAnswers.push({ question: CALENDLY_QUESTIONS.website, answer: contact.website });
-  questionsAndAnswers.push(
-    { question: CALENDLY_QUESTIONS.listSize, answer: NOT_ASKED },
-    { question: CALENDLY_QUESTIONS.revenue, answer: revenueLabel || NOT_ASKED },
-    { question: CALENDLY_QUESTIONS.emailPct, answer: shareLabel || NOT_ASKED },
-  );
   if (withAnswers && answers.length) questionsAndAnswers.push({ question: CALENDLY_QUESTIONS.assessment, answer: formatAnswers(answers) });
 
   const payload = {

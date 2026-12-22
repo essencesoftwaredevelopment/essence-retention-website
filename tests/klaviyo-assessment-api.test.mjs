@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { answerSummary, optionLabel } from "../assets/js/klaviyo-assessment/content.mjs";
+import { answerSummary } from "../assets/js/klaviyo-assessment/content.mjs";
 import {
   API_BASE,
   BOOKING_ATTEMPTS,
   BOOK_URL,
+  CALENDLY_EVENT_TYPE,
   CALENDLY_QUESTIONS,
   bookSlot,
   bookingPayload,
@@ -242,8 +243,6 @@ describe("klaviyo assessment booking request", () => {
     startIso: "2026-12-23T15:00:00Z",
     timezone: "Europe/Dublin",
     contact: { firstName: "Paige", email: "paige@aercosmetics.com", website: "aercosmetics.com", phone: "+1 555 0100" },
-    revenueLabel: optionLabel("revenue", answers.revenue),
-    shareLabel: optionLabel("share", answers.share),
     answers: answerSummary(answers),
   };
 
@@ -263,13 +262,20 @@ describe("klaviyo assessment booking request", () => {
     assert.equal(formatAnswers([]), "");
   });
 
-  it("always sends the revenue", () => {
-    for (const lead of [null, CODE]) {
-      for (const attempt of BOOKING_ATTEMPTS) {
-        const payload = bookingPayload({ ...details, lead }, attempt);
-        assert.equal(answerFor(payload, CALENDLY_QUESTIONS.revenue), "$200,000 a month", `${lead}/${JSON.stringify(attempt)}`);
-      }
-    }
+  it("books the quiz's own Calendly event, not /booking's", () => {
+    assert.equal(CALENDLY_EVENT_TYPE, "91626469-89ec-47c8-ae5d-3adc2f910951");
+    assert.equal(bookingPayload(details).eventType, CALENDLY_EVENT_TYPE);
+  });
+
+  it("sends only Phone, Website and the answers", () => {
+    const questions = (payload) => payload.questionsAndAnswers.map((entry) => entry.question);
+    assert.deepEqual(questions(bookingPayload(details)), ["Phone", "Website", "Klaviyo assessment answers"]);
+    assert.deepEqual(questions(bookingPayload({ ...details, contact: { phone: "+1 555 0100" }, lead: CODE })), ["Phone", "Klaviyo assessment answers"]);
+    assert.deepEqual(questions(bookingPayload(details, { lastName: "-", withAnswers: false })), ["Phone", "Website"]);
+  });
+
+  it("sends the revenue inside the answers", () => {
+    assert.ok(answerFor(bookingPayload(details), CALENDLY_QUESTIONS.assessment).includes("$200,000 a month"));
   });
 
   it("sends name, email and website without a lead code", () => {
@@ -305,8 +311,6 @@ describe("klaviyo assessment booking", () => {
     startIso: "2026-12-23T15:00:00Z",
     timezone: "Europe/Dublin",
     contact: { firstName: "Paige", email: "paige@aercosmetics.com", website: "aercosmetics.com", phone: "+1 555 0100" },
-    revenueLabel: "$200,000 a month",
-    shareLabel: "10% to under 20%",
     answers: answerSummary(answers),
   };
 
@@ -325,7 +329,6 @@ describe("klaviyo assessment booking", () => {
       const bodies = fetchImpl.calls.map((call) => call.body);
       assert.deepEqual(bodies.map((body) => body.lastName), ["", "-", "-"], String(status));
       assert.deepEqual(bodies.map((body) => Boolean(answerFor(body, CALENDLY_QUESTIONS.assessment))), [true, true, false], String(status));
-      for (const body of bodies) assert.equal(answerFor(body, CALENDLY_QUESTIONS.revenue), "$200,000 a month");
     }
   });
 

@@ -10,9 +10,9 @@
 // reloading keeps them. Each screen gets a URL hash and a history entry, so
 // the browser back button moves through the flow too.
 //
-// The report has the booking built in: open times load inside it, and picking
-// a date or time updates only the booking section (updateBooking), so the
-// report's scroll animations never replay.
+// Booking has its own screen after the report: open times and details
+// together. Picking a date or time updates only the parts that change
+// (updateBooking) rather than re-rendering the screen.
 //
 // Styling hooks: body[data-ka-mode], body[data-ka-screen],
 // #ka-screen[data-ka-direction="forward|back"], .is-selected on options and
@@ -45,7 +45,6 @@ import {
   executionScreen,
   formatCompact,
   formatPercent,
-  formatRange,
   formatRevenue,
   formatUsd,
   furthestScreen,
@@ -308,7 +307,7 @@ async function startLeadLookup() {
   state.lead = found ? { code, status: 'found', ...found } : { ...emptyLead(), code };
   persist();
   track('assessment_lead_lookup', { found: Boolean(found) });
-  if (state.mode === 'flow' && state.screen === 'report') {
+  if (state.mode === 'flow' && state.screen === 'book') {
     updateBookingFields();
     updateFooterCta();
   }
@@ -473,7 +472,9 @@ function render({ direction = 'forward', focus = true } = {}) {
     }
   }
 
-  if (state.screen === 'report') ensureAvailability();
+  // Open times start loading on the report, so they're ready on the booking
+  // screen.
+  if (state.screen === 'report' || state.screen === 'book') ensureAvailability();
 }
 
 function syncStartButtons() {
@@ -512,6 +513,8 @@ function renderScreen(id) {
       return renderEmail();
     case 'report':
       return renderReport();
+    case 'book':
+      return renderBook();
     case 'booked':
       return renderBooked();
     default:
@@ -762,14 +765,6 @@ function countUp(value, { prefix = '', suffix = '', decimals = 0, compact = fals
   return `<span class="ka-count" aria-hidden="true" data-ka-count="${value}" data-ka-prefix="${escapeHtml(prefix)}" data-ka-suffix="${escapeHtml(suffix)}" data-ka-decimals="${decimals}"${compact ? ' data-ka-compact' : ''}>${escapeHtml(text)}</span><span class="sr-only">${escapeHtml(text)}</span>`;
 }
 
-function countUpRange({ low, high }) {
-  const usd = (amount, prefix = '$') => countUp(Math.round(amount), { prefix, compact: true });
-  if (low !== null && high !== null) return `${usd(low, '+$')}<span class="ka-range-word ka-range-word--mid">to</span>${usd(high)}`;
-  if (high !== null) return `<span class="ka-range-word">up to </span>${usd(high)}`;
-  if (low !== null) return usd(low, '+$');
-  return '';
-}
-
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function runCountUps(root) {
@@ -897,27 +892,25 @@ function renderBars(rows, ariaLabel) {
       </div>`;
 }
 
+// One estimate, "~$40K" a month and "~$480K" a year, from the middle of their
+// share band and their exact revenue (the same point as the "Klaviyo now" bar).
+// Page 4 and the report show the same figure.
 function renderOpportunityFigure(opportunity) {
   const percent = formatPercent(BENCHMARK_SHARE);
 
   if (opportunity.kind === 'gap') {
-    const { monthly, annual, example } = opportunity;
-    const hasRange = monthly.low !== null || monthly.high !== null;
-    const amount = hasRange ? countUpRange(monthly) : countUp(Math.round(example.monthly), { prefix: '$' });
-    const exampleLabel = `${example.revenueIsExample ? 'Example' : 'Midpoint example'}: ${formatUsd(example.revenue)} a month at ${formatPercent(example.share, 1)}`;
-    const yearly = hasRange && (annual.low !== null || annual.high !== null)
-      ? formatRange(annual)
-      : `About ${formatUsd(example.annual)}`;
+    const { example } = opportunity;
+    const amount = countUp(Math.round(example.monthly), { prefix: '~$', compact: true });
     return `
       <div class="ka-visual ka-scenario__hero">
         <p class="ka-scenario__amount">${amount}</p>
-        <p class="ka-scenario__per">more Klaviyo-attributed revenue a month${hasRange ? '' : ` (${escapeHtml(exampleLabel.toLowerCase())})`}</p>
+        <p class="ka-scenario__per">more Klaviyo-attributed revenue a month</p>
       </div>
       ${renderBars([
         { label: 'Klaviyo now', value: formatUsd(example.current), width: example.current / example.target },
         { label: `At ${percent}`, value: formatUsd(example.target), width: 1, accent: true, badge: example.relativeIncrease ? `+${Math.round(example.relativeIncrease * 100)}%` : '' },
       ], `Klaviyo-attributed revenue a month: ${formatUsd(example.current)} now, ${formatUsd(example.target)} at ${percent}`)}
-      <p class="ka-scenario__annual"><span><strong>${escapeHtml(yearly.startsWith('$') ? `+${yearly}` : yearly)}</strong> a year</span></p>`;
+      <p class="ka-scenario__annual"><span><strong>~$${escapeHtml(formatCompact(Math.round(example.annual)))}</strong> a year</span></p>`;
   }
 
   // "I'm not sure" on Q1: what 35% of their revenue would be.
@@ -959,7 +952,7 @@ function renderOpportunityScreen() {
 
 // ── Screen 8: what they told us, and what's missing ──────────────────────────
 
-const STATUS_ICONS = { strength: 'circle-check', investigate: 'circle-help', gap: 'circle-alert' };
+const STATUS_ICONS = { strength: 'circle-check', average: 'trending-up', investigate: 'circle-help', gap: 'circle-alert' };
 
 function renderMissing() {
   const { title, observations } = missingObservations(state.answers);
@@ -1139,30 +1132,29 @@ function renderBookingFields() {
       </div>`;
 }
 
-function renderBookingSection(report) {
+// The report's invitation: the dark panel with the agenda and a button to
+// the booking screen.
+function renderInvitation(report) {
   return `
-      <section data-ka-reveal class="ka-session ka-session--book surface-dark" id="ka-book" aria-labelledby="ka-session-title">
+      <section data-ka-reveal class="ka-session ka-session--book surface-dark" aria-labelledby="ka-session-title">
         <p class="ka-session__meta">${renderIcon('clock', 'ka-session__meta-icon')}${escapeHtml(SESSION_COPY.meta)}</p>
         <h2 data-ka-words class="ka-session__title" id="ka-session-title">${escapeHtml(SESSION_COPY.title)}</h2>
         ${renderAgenda(report)}
-        <div class="ka-booking" id="ka-booking-times" tabindex="-1">
-          <h3 class="ka-booking__title">${escapeHtml(SESSION_COPY.pickTime)}</h3>
-          <p class="ka-booking__zone">Times are in ${escapeHtml(timezoneName())}.</p>
-          <div data-ka-slots>${renderSlots()}</div>
-        </div>
-        <div class="ka-booking ka-booking--details">
-          <h3 class="ka-booking__title">${escapeHtml(SESSION_COPY.detailsTitle)}</h3>
-          <div data-ka-booking-fields>${renderBookingFields()}</div>
-          <p class="ka-field__error ka-booking__error" data-ka-booking-error role="alert">${escapeHtml(state.schedule.error)}</p>
-        </div>
+        <div class="ka-actions">${bookButton(report)}</div>
       </section>`;
 }
 
-function footerCtaLabel(report) {
+function bookButton(report) {
+  return `<button class="button button--primary button--lg ka-button" type="button" data-action="book">${escapeHtml(report.cta)} <span aria-hidden="true">→</span></button>`;
+}
+
+// The booking screen's button: disabled until a time is picked, then "Book
+// {day} at {time}".
+function footerCtaLabel() {
   const slot = selectedSlot();
   if (state.schedule.submitting) return 'Booking…';
   if (slot) return `Book ${formatShortDay(slot.start)} at ${formatTime(slot.start)}`;
-  return report?.cta || SESSION_COPY.cta;
+  return SESSION_COPY.pickTime;
 }
 
 function renderReport() {
@@ -1180,7 +1172,7 @@ function renderReport() {
         <h2 data-ka-words class="ka-report__title" id="ka-r-first">${escapeHtml(REPORT_COPY.firstFixTitle)}</h2>
         ${renderPoints([report.firstFix])}
       </section>
-      ${renderBookingSection(report)}
+      ${renderInvitation(report)}
       <section data-ka-reveal class="ka-report__section" aria-labelledby="ka-r-told">
         <h2 data-ka-words class="ka-report__title" id="ka-r-told">${escapeHtml(REPORT_COPY.toldTitle)}</h2>
         ${list(report.told)}
@@ -1203,12 +1195,34 @@ function renderReport() {
           <li class="ka-leave__item">${iconNode(item, 'ka-leave__icon')}<span>${escapeHtml(item.label)}</span></li>`).join('')}
         </ul>
       </section>
-      <div class="ka-actions" data-ka-footer><button class="button button--primary button--lg ka-button" type="button" data-action="book-cta" data-ka-cta>${escapeHtml(footerCtaLabel(report))} <span aria-hidden="true">→</span></button></div>
+      <div class="ka-actions" data-ka-footer>${bookButton(report)}</div>
     </article>`;
 }
 
-// In-place updates for the booking section. Each replaces only its own part
-// of the report, so nothing else re-renders and no animation replays.
+// ── The booking screen ───────────────────────────────────────────────────────
+// Open times, then the details: phone only for a known lead, otherwise name,
+// email, store website and phone.
+
+function renderBook() {
+  return `
+    <section class="ka-schedule ka-book">
+      <p class="ka-kicker">${escapeHtml(SESSION_COPY.kicker)}</p>
+      ${heading(SESSION_COPY.bookTitle)}
+      <p class="ka-body">${escapeHtml(SESSION_COPY.meta)}. Times are in ${escapeHtml(timezoneName())}.</p>
+      <div class="ka-booking" id="ka-booking-times" tabindex="-1">
+        <div data-ka-slots>${renderSlots()}</div>
+      </div>
+      <div class="ka-booking ka-booking--details">
+        <h2 class="ka-booking__title">${escapeHtml(SESSION_COPY.detailsTitle)}</h2>
+        <div data-ka-booking-fields>${renderBookingFields()}</div>
+        <p class="ka-field__error ka-booking__error" data-ka-booking-error role="alert">${escapeHtml(state.schedule.error)}</p>
+      </div>
+      <div class="ka-actions" data-ka-footer><button class="button button--primary button--lg ka-button" type="button" data-action="confirm" data-ka-cta${selectedSlot() && !state.schedule.submitting ? '' : ' disabled'}>${escapeHtml(footerCtaLabel())} <span aria-hidden="true">→</span></button></div>
+    </section>`;
+}
+
+// In-place updates for the booking screen. Each replaces only its own part,
+// so typed details and focus are kept.
 function updateBookingSlots() {
   const slots = screenRoot.querySelector('[data-ka-slots]');
   if (slots) slots.innerHTML = renderSlots();
@@ -1227,12 +1241,12 @@ function updateBookingError() {
 function updateFooterCta() {
   const button = footer.querySelector('[data-ka-cta]');
   if (!button) return;
-  button.firstChild.textContent = `${footerCtaLabel(buildReport(state.answers))} `;
-  button.disabled = state.schedule.submitting;
+  button.firstChild.textContent = `${footerCtaLabel()} `;
+  button.disabled = state.schedule.submitting || !selectedSlot();
 }
 
 function updateBooking() {
-  if (state.mode !== 'flow' || state.screen !== 'report') return;
+  if (state.mode !== 'flow' || state.screen !== 'book') return;
   updateBookingSlots();
   updateBookingError();
   updateFooterCta();
@@ -1482,12 +1496,12 @@ function handleClick(event) {
       track('assessment_email_skipped');
       show('report');
       break;
-    case 'book-cta':
-      // Before a time is picked, the sticky button takes them to the open
-      // times; after, it books.
-      startBooking('footer');
-      if (selectedSlot()) confirmBooking();
-      else scrollToTimes();
+    case 'book':
+      startBooking(action.closest('#ka-footer') ? 'footer' : 'panel');
+      show('book');
+      break;
+    case 'confirm':
+      confirmBooking();
       break;
     case 'toggle-share-help':
       toggleShareHelp(action);
