@@ -1636,52 +1636,68 @@ screenRoot.addEventListener('keydown', (event) => {
 });
 
 // ── Haptics ──────────────────────────────────────────────────────────────────
-// The same trick as the booking page (booking.js): a transparent iOS switch
-// (<input type="checkbox" switch>) laid over each answer and main button.
-// Tapping a switch gives iOS Safari's native haptic tick; its change event
-// then passes the tap on to the answer or button underneath. Android gets a
-// short navigator.vibrate pulse instead. Keyboard use is unchanged: the
-// switches are not focusable and are hidden from assistive technology.
+// Footer buttons use the same trick as the booking page (booking.js): a
+// transparent iOS switch (<input type="checkbox" switch>) laid over the
+// button. Tapping it gives iOS Safari's native haptic tick, and its change
+// event passes the tap on to the button. The footer never scrolls, so this is
+// safe there.
+// Never lay a switch over anything in the scrolling area: iOS reads a drag on
+// it as dragging the toggle, so the screen can't be scrolled from that spot.
+// Taps there click a separate hidden switch instead. Android gets a short
+// navigator.vibrate pulse. Keyboard use is unchanged: the switches are not
+// focusable and are hidden from assistive technology.
 
-function triggerWebHaptic() {
-  if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
-}
-
-function activateHapticHost(host) {
-  if (host instanceof HTMLButtonElement) {
-    if (!host.disabled) host.click();
-    return;
-  }
-  if (host instanceof HTMLAnchorElement) {
-    host.click();
-    return;
-  }
-  // An answer: a label around its radio or checkbox. A tap on the switch does
-  // not reach the label's input, so select it here.
-  host.querySelector('.ka-option__input')?.click();
-}
-
-function attachHapticOverlay(host) {
-  if (host.querySelector(':scope > .ka-haptic')) return;
+function makeHapticSwitch() {
   const input = document.createElement('input');
   input.type = 'checkbox';
   input.setAttribute('switch', '');
-  input.className = 'ka-haptic';
   input.tabIndex = -1;
   input.setAttribute('aria-hidden', 'true');
-  host.appendChild(input);
+  return input;
+}
+
+const supportsSwitch = 'switch' in HTMLInputElement.prototype;
+let hiddenHapticLabel = null;
+
+function triggerTapHaptic() {
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(12);
+    return;
+  }
+  if (!supportsSwitch) return;
+  if (!hiddenHapticLabel) {
+    hiddenHapticLabel = document.createElement('label');
+    hiddenHapticLabel.setAttribute('aria-hidden', 'true');
+    hiddenHapticLabel.style.display = 'none';
+    hiddenHapticLabel.appendChild(makeHapticSwitch());
+    document.body.appendChild(hiddenHapticLabel);
+  }
+  hiddenHapticLabel.click();
+}
+
+function attachHapticOverlay(button) {
+  if (button.querySelector(':scope > .ka-haptic')) return;
+  const input = makeHapticSwitch();
+  input.className = 'ka-haptic';
+  button.appendChild(input);
   input.addEventListener('click', (event) => event.stopPropagation());
   input.addEventListener('change', () => {
-    triggerWebHaptic();
-    activateHapticHost(host);
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
+    if (button.disabled) return;
+    button.click();
   });
 }
 
 function mountHaptics() {
-  for (const root of [screenRoot, footerInner]) {
-    root.querySelectorAll('.ka-option, .ka-button').forEach(attachHapticOverlay);
-  }
+  footerInner.querySelectorAll('.ka-button').forEach(attachHapticOverlay);
 }
+
+// detail is 0 for keyboard and scripted clicks. A tap on an answer's label
+// also clicks its input, so that second click is skipped.
+screenRoot.addEventListener('click', (event) => {
+  if (!event.detail || event.target.closest('.ka-option__input')) return;
+  if (event.target.closest('.ka-option, .ka-button')) triggerTapHaptic();
+});
 
 function toggleShareHelp(button) {
   const panel = document.getElementById(button.getAttribute('aria-controls'));

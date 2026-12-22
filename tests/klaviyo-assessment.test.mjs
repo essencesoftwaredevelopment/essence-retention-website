@@ -577,6 +577,8 @@ describe("klaviyo assessment execution screen", () => {
     assert.deepEqual(essence.items.map((item) => item.label), ["Account Audit", "Segmentation", "Campaign Planning", "Flow Structure", "Copywriting", "Design", "Scheduling", "A/B Tests", "Reporting"]);
     assert.deepEqual(you.items.map((item) => item.label), ["Monthly Call", "Approval", "View Reporting"]);
     assert.equal(executionScreen({ owner: "nobody", bottleneck: "nothing" }).visuals.length, 1);
+    // "Our partner isn't delivering" shows only who does what.
+    assert.equal(executionScreen({ owner: "agency", bottleneck: "partner" }).visuals.length, 1);
   });
 
   it("shows no proof on the execution screen, and picks Angel Ruche at $100k+ and Linear Bar below for the report", () => {
