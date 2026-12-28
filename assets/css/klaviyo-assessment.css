@@ -811,6 +811,24 @@ button:disabled > .ka-haptic {
   pointer-events: none;
 }
 
+/* Answers: a transparent label takes the tap and passes it to its hidden
+   switch. The switch itself must never be under the finger. */
+.ka-option__haptic {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ka-option__haptic > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  visibility: hidden;
+}
+
 /* ========== Insight screens ========== */
 
 /* ========== Value screen visuals ==========
