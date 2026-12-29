@@ -19,12 +19,10 @@ import { API_BASE } from './booking-api.mjs';
 // endpoint just means the visitor carries on with no lead.
 export const LEAD_LOOKUP_ENABLED = true;
 
-// Off until the answers endpoint exists on the server and has been checked
-// end to end: a lead link and an anonymous session each land on the right
-// Essence Outbound contact, test sessions (test: true) are kept out of
-// reporting, and repeated events for one sessionId don't create duplicates.
-// Answers still go to PostHog meanwhile.
-export const ANSWERS_ENDPOINT_ENABLED = false;
+// On since 2026-12-29. Each session is one row in Shields
+// (assessment_sessions), linked to the lead by their code or exact email.
+// Sessions with test: true are flagged there and kept out of reporting.
+export const ANSWERS_ENDPOINT_ENABLED = true;
 
 export const LEAD_URL = `${API_BASE}/assessment/lead`;
 export const ANSWERS_URL = `${API_BASE}/assessment/answers`;

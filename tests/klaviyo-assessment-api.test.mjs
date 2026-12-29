@@ -210,15 +210,14 @@ describe("klaviyo assessment answer tracking", () => {
     assert.equal(anonymous.at, "2026-12-28T15:04:05Z");
   });
 
-  it("stays switched off until the endpoint exists", () => {
-    assert.equal(ANSWERS_ENDPOINT_ENABLED, false);
+  it("is switched on, and can be switched off", () => {
+    assert.equal(ANSWERS_ENDPOINT_ENABLED, true);
     const fetchImpl = fakeFetch(reply(200, {}));
-    sendAnswers(payload, { fetchImpl });
     sendAnswers(payload, { fetchImpl, enabled: false });
     assert.equal(fetchImpl.calls.length, 0);
   });
 
-  it("posts in the background with keepalive once switched on", () => {
+  it("posts in the background with keepalive", () => {
     const fetchImpl = fakeFetch(reply(200, {}));
     sendAnswers(payload, { fetchImpl, enabled: true });
     assert.equal(fetchImpl.calls.length, 1);

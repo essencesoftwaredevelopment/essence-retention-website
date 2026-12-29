@@ -194,7 +194,7 @@ function newSessionId() {
 }
 
 // The one place progress is recorded: PostHog as assessment_<event>, and the
-// answers endpoint (once it is switched on in leads-api.mjs) with every answer
+// answers endpoint (leads-api.mjs) with every answer
 // so far, the scenario, priorities and qualification (assessmentSnapshot).
 // event: started, answered, completed, email_added, booking_started,
 // booking_failed or booked. Test sessions (?test=true) are flagged.
