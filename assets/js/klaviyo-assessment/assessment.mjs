@@ -1765,9 +1765,12 @@ screenRoot.addEventListener('keydown', (event) => {
 // safe there.
 // Never lay a switch over anything in the scrolling area: iOS reads a drag on
 // it as dragging the toggle, so the screen can't be scrolled from that spot.
-// Taps there click a separate hidden switch instead. Android gets a short
-// navigator.vibrate pulse. Keyboard use is unchanged: the switches are not
-// focusable and are hidden from assistive technology.
+// Answers get a transparent label instead, holding a hidden switch: the label
+// has no touch handling, so scrolling works, and a real tap on it still
+// toggles the switch. It has to be a real tap: since iOS 26.5 a scripted click
+// on a switch gives no haptic (triggerTapHaptic only works before that).
+// Android gets a short navigator.vibrate pulse. Keyboard use is unchanged: the
+// switches are not focusable and are hidden from assistive technology.
 
 function makeHapticSwitch() {
   const input = document.createElement('input');
@@ -1810,14 +1813,36 @@ function attachHapticOverlay(button) {
   });
 }
 
+// Only where the switch is the way to get a haptic (iOS).
+function attachOptionHaptic(option) {
+  const answer = option.querySelector('.ka-option__input');
+  if (!answer || option.querySelector(':scope > .ka-option__haptic')) return;
+  const label = document.createElement('label');
+  label.className = 'ka-option__haptic';
+  label.setAttribute('aria-hidden', 'true');
+  const input = makeHapticSwitch();
+  label.appendChild(input);
+  option.appendChild(label);
+  input.addEventListener('click', (event) => event.stopPropagation());
+  // The inner label takes the tap, so pass it on to the radio or checkbox.
+  input.addEventListener('change', (event) => {
+    event.stopPropagation();
+    answer.click();
+  });
+}
+
 function mountHaptics() {
+  if (supportsSwitch && typeof navigator.vibrate !== 'function') {
+    screenRoot.querySelectorAll('.ka-option').forEach(attachOptionHaptic);
+  }
   footerInner.querySelectorAll('.ka-button').forEach(attachHapticOverlay);
 }
 
 // detail is 0 for keyboard and scripted clicks. A tap on an answer's label
-// also clicks its input, so that second click is skipped.
+// also clicks its input, so that second click is skipped. Answers with their
+// own haptic label have already ticked.
 screenRoot.addEventListener('click', (event) => {
-  if (!event.detail || event.target.closest('.ka-option__input')) return;
+  if (!event.detail || event.target.closest('.ka-option__input, .ka-option__haptic')) return;
   if (event.target.closest('.ka-option, .ka-button')) triggerTapHaptic();
 });
 
